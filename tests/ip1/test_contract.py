@@ -78,8 +78,22 @@ def test_unb_ignored_duplicate_dropped_and_nonfinite_preserved() -> None:
 
 
 def test_distrinet_csv_ignores_published_id_and_attempted_category_columns() -> None:
-    # Review Issue #6: Published DistriNet improved CSV includes 'id' and 'Attempted Category'
+    # Published DistriNet improved CSV includes metadata and CNS 2022 non-canonical extra columns.
     contract = load_contract(Path("contracts/feature_contract.yaml"))
+    cns_extra = [
+        "Fwd RST Flags",
+        "Bwd RST Flags",
+        "ICMP Code",
+        "ICMP Type",
+        "Total TCP Flow Time",
+    ]
+    # Condition 5: non-canonical extra features must NOT be classified as duplicate columns.
+    dup_cols = set(contract.ignored_duplicate_columns.get("distrinet_csv", []))
+    extra_cols = set(contract.non_canonical_extra_columns.get("distrinet_csv", []))
+    for col in cns_extra:
+        assert col not in dup_cols
+        assert col in extra_cols
+
     sample_cols = {}
     for spec in contract.features:
         if "distrinet_csv" not in spec.source_columns:
@@ -88,7 +102,12 @@ def test_distrinet_csv_ignores_published_id_and_attempted_category_columns() -> 
         sample_cols[col] = ["val"] if spec.dtype == "string" else [1]
     sample_cols["id"] = [42]
     sample_cols["Attempted Category"] = [-1]
+    for col in cns_extra:
+        sample_cols[col] = [0]
     mapped = map_and_validate_frame(pd.DataFrame(sample_cols), contract, source_key="distrinet_csv")
     assert "id" not in mapped.columns
     assert "Attempted Category" not in mapped.columns
+    for col in cns_extra:
+        assert col not in mapped.columns
     assert "flow_duration" in mapped.columns
+    assert len(contract.feature_names()) == 76
