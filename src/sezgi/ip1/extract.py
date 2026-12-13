@@ -147,15 +147,36 @@ def _series_agrees_within_tolerance(
     return both_nan | both_pos_inf | both_neg_inf | finite_ok
 
 
+def _parse_timestamp_sort_key(df: pd.DataFrame) -> pd.Series | None:
+    """Return numeric sort key from start_epoch_us or parsed timestamp_str for symmetric alignment."""
+    if "start_epoch_us" in df.columns:
+        return df["start_epoch_us"].astype("int64")
+    if "timestamp_str" in df.columns:
+        parsed = pd.to_datetime(
+            df["timestamp_str"].astype("string").str.strip(),
+            dayfirst=True,
+            format="mixed",
+            errors="coerce",
+        )
+        if not bool(parsed.isna().all()):
+            return parsed.astype("int64")
+    return None
+
+
 def _align_frames_by_five_tuple(left: pd.DataFrame, right: pd.DataFrame) -> pd.DataFrame:
-    """Align two frames on 5-tuple and intra-bucket sequence order (sorted by time if present)."""
+    """Symmetrically align two frames on 5-tuple + chronological order within each bucket."""
     key_cols = ["src_ip", "src_port", "dst_ip", "dst_port", "protocol"]
     left_w = left.copy()
     right_w = right.copy()
-    if "start_epoch_us" in left_w.columns:
-        left_w = left_w.sort_values(key_cols + ["start_epoch_us"], kind="mergesort")
-    if "start_epoch_us" in right_w.columns:
-        right_w = right_w.sort_values(key_cols + ["start_epoch_us"], kind="mergesort")
+
+    left_ts = _parse_timestamp_sort_key(left_w)
+    right_ts = _parse_timestamp_sort_key(right_w)
+    if left_ts is not None and right_ts is not None:
+        left_w["_sort_ts"] = left_ts
+        right_w["_sort_ts"] = right_ts
+        left_w = left_w.sort_values(key_cols + ["_sort_ts"], kind="mergesort")
+        right_w = right_w.sort_values(key_cols + ["_sort_ts"], kind="mergesort")
+
     left_w["_seq"] = left_w.groupby(key_cols, sort=False).cumcount()
     right_w["_seq"] = right_w.groupby(key_cols, sort=False).cumcount()
     return left_w.merge(right_w, on=key_cols + ["_seq"], suffixes=("_left", "_right"))
