@@ -1,0 +1,118 @@
+# CIC-IDS2017 attack labeling windows transcribed verbatim from GintsEngelen/WTMC2021-Code
+# (labelling_CSV_flows.py). All original times are New Brunswick local time (ADT = UTC-03:00
+# on July 3-7, 2017) and stored here as explicit ISO-8601 strings with -03:00 offset so
+# conversion to UTC epoch microseconds is timezone-independent.
+
+timezone: "UTC-03:00"
+benign_label: "Benign"
+
+days:
+  monday: []
+
+  tuesday:
+    - label: "FTP-Patator"
+      start: "2017-07-04T09:17:00-03:00"
+      end: "2017-07-04T10:30:00-03:00"
+      src_ips: ["172.16.0.1"]
+      dst_ips: ["192.168.10.50"]
+      payload_filter: true
+
+    - label: "SSH-Patator"
+      start: "2017-07-04T13:00:00-03:00"
+      end: "2017-07-04T16:11:00-03:00"
+      src_ips: ["172.16.0.1"]
+      dst_ips: ["192.168.10.50"]
+      payload_filter: true
+
+  wednesday:
+    - label: "DoS slowloris"
+      start: "2017-07-05T02:23:00-03:00"
+      end: "2017-07-05T10:12:59-03:00"
+      src_ips: ["172.16.0.1"]
+      dst_ips: ["192.168.10.50"]
+      payload_filter: true
+
+    - label: "DoS Slowhttptest"
+      start: "2017-07-05T10:13:00-03:00"
+      end: "2017-07-05T10:38:00-03:00"
+      src_ips: ["172.16.0.1"]
+      dst_ips: ["192.168.10.50"]
+      payload_filter: true
+
+    - label: "DoS Hulk"
+      start: "2017-07-05T10:39:00-03:00"
+      end: "2017-07-05T11:09:00-03:00"
+      src_ips: ["172.16.0.1"]
+      dst_ips: ["192.168.10.50"]
+      payload_filter: true
+
+    - label: "DoS GoldenEye"
+      start: "2017-07-05T11:10:00-03:00"
+      end: "2017-07-05T11:23:00-03:00"
+      src_ips: ["172.16.0.1"]
+      dst_ips: ["192.168.10.50"]
+      payload_filter: true
+
+    - label: "Heartbleed"
+      start: "2017-07-05T15:11:00-03:00"
+      end: "2017-07-05T15:33:00-03:00"
+      src_ips: ["172.16.0.1"]
+      dst_ips: ["192.168.10.51"]
+      dst_ports: [444]
+      payload_filter: true
+
+  thursday:
+    - label: "Web Attack - Brute Force"
+      start: "2017-07-06T09:10:00-03:00"
+      end: "2017-07-06T10:12:00-03:00"
+      src_ips: ["172.16.0.1"]
+      dst_ips: ["192.168.10.50"]
+      payload_filter: true
+
+    - label: "Web Attack - XSS"
+      start: "2017-07-06T10:13:00-03:00"
+      end: "2017-07-06T10:37:00-03:00"
+      src_ips: ["172.16.0.1"]
+      dst_ips: ["192.168.10.50"]
+      payload_filter: true
+
+    - label: "Web Attack - Sql Injection"
+      start: "2017-07-06T10:39:00-03:00"
+      end: "2017-07-06T10:45:00-03:00"
+      src_ips: ["172.16.0.1"]
+      dst_ips: ["192.168.10.50"]
+      payload_filter: true
+
+    - label: "Infiltration"
+      start: "2017-07-06T14:15:00-03:00"
+      end: "2017-07-06T15:50:00-03:00"
+      src_ips: ["192.168.10.8"]
+      dst_ips: ["205.174.165.73"]
+      payload_filter: true
+
+  friday:
+    - label: "Bot"
+      start: "2017-07-07T09:30:00-03:00"
+      end: "2017-07-07T12:59:59-03:00"
+      host_pairs_or_any:
+        any_endpoint_ips: ["205.174.165.73"]
+        directed_pairs:
+          - ["192.168.10.17", "52.7.235.158"]
+          - ["192.168.10.12", "52.6.13.28"]
+      any_ports: [8080]
+      protocols: [6]
+      payload_filter: true
+
+    - label: "PortScan"
+      start: "2017-07-07T12:30:00-03:00"
+      end: "2017-07-07T15:40:00-03:00"
+      src_ips: ["172.16.0.1"]
+      dst_ips: ["192.168.10.50"]
+      payload_filter: false
+
+    - label: "DDoS"
+      start: "2017-07-07T15:40:00-03:00"
+      end: "2017-07-07T16:30:00-03:00"
+      src_ips: ["172.16.0.1"]
+      dst_ips: ["192.168.10.50"]
+      payload_filter: true

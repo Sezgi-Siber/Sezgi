@@ -1,0 +1,32 @@
+[
+  {
+    "extractor_name": "extractor_a",
+    "repo_url": "https://github.com/ahlashkari/CICFlowMeter.git",
+    "commit_sha": "9d91f721cc3ef588f0d82ec0f19970660904812b",
+    "docker_image_id": "sha256:42673e1190a3d3351ff23bfd59b72fa77ac73a03d78f12326b56a484ac2e4ce8",
+    "java_version": "openjdk version \"1.8.0_514\"",
+    "patch_hashes": {
+      "apply_output_patches.py": "c8b732bdd4075937f225e254f5e86b8a3733ba4e52e0cb397945efc0bece9f9e",
+      "applied_patches.diff": "69adcd235291140dd97535c9cfd3c4152240c60f0558d689bac0ff34f7a3ac57"
+    },
+    "jar_sha256": "21437216b1d6fbbe9824c3ab9ca1727d364aaa81d3e0605a257d8847dec548e6",
+    "flow_timeout_s": 120,
+    "activity_timeout_s": 5,
+    "output_csv_sha256": "328c410fde2cb92db88544e839b7c59654f4356b2fe5988373993c7d6ac3b178"
+  },
+  {
+    "extractor_name": "extractor_b",
+    "repo_url": "https://github.com/GintsEngelen/CICFlowMeter.git",
+    "commit_sha": "acf4e47ca6cb186aaffc700de1bcbe87cab11c4a",
+    "docker_image_id": "sha256:a8e05038ee94517e36297f80c074ecf497aa9137eb069a8b1e94b60bdd656b4a",
+    "java_version": "openjdk version \"1.8.0_514\"",
+    "patch_hashes": {
+      "apply_output_patches.py": "c8b732bdd4075937f225e254f5e86b8a3733ba4e52e0cb397945efc0bece9f9e",
+      "applied_patches.diff": "9a6e111250e571c1fe592fbf465557fad3c9dec2f911940fb67918ccfda2bfd5"
+    },
+    "jar_sha256": "8a371b190bd951f980a6f1e2ee420c862d43bd294d962c2515c1797dfa5e974d",
+    "flow_timeout_s": 120,
+    "activity_timeout_s": 5,
+    "output_csv_sha256": "b4414a2227272affff21508e51e643e3123ec6d5eb8e00c2ecb65f7010808645"
+  }
+]

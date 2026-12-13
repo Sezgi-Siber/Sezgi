@@ -1,0 +1,1764 @@
+# Canonical Feature Contract for IP1 (CICFlowMeter V4 / WTMC 2021 / UNB V3)
+# Pinned a priori per 2209A_SON_YUKLENECEK.pdf and approved IP1 design spec.
+# Do NOT retune tolerances or epsilons against validation/test data.
+version: "1.0.0"
+
+# Known duplicate columns dropped explicitly per source_key (strictly true duplicates only).
+ignored_duplicate_columns:
+  extractor_a: []
+  extractor_b: []
+  distrinet_csv: []
+  unb_csv:
+    - "Fwd Header Length.1"
+
+# Verified non-canonical extra columns present in external reference CSVs (NOT duplicate columns).
+# Preserves the 76 canonical features for cross-extractor comparison while documenting extra schema fields.
+non_canonical_extra_columns:
+  extractor_a: []
+  extractor_b: []
+  unb_csv: []
+  distrinet_csv:
+    - "id"
+    - "Attempted Category"
+    - "Fwd RST Flags"
+    - "Bwd RST Flags"
+    - "ICMP Code"
+    - "ICMP Type"
+    - "Total TCP Flow Time"
+
+features:
+  # --- Identifiers & Metadata (NEVER role: feature) ---
+  - name: flow_id
+    source_columns:
+      extractor_a: "Flow ID"
+      extractor_b: "Flow ID"
+      distrinet_csv: "Flow ID"
+      unb_csv: "Flow ID"
+    dtype: string
+    unit: none
+    definition: "Extractor-assigned flow string identifier (non-behavioral)."
+    definition_source: cic_official
+    direction: none
+    aggregation: flow
+    missing_behavior: "null_forbidden"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: identifier
+    role: identifier
+    verifiable: false
+
+  - name: src_ip
+    source_columns:
+      extractor_a: "Src IP"
+      extractor_b: "Src IP"
+      distrinet_csv: "Src IP"
+      unb_csv: "Source IP"
+    dtype: string
+    unit: none
+    definition: "IPv4 source address of the first packet initiating the flow."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "null_forbidden"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: identifier
+    role: identifier
+    verifiable: false
+
+  - name: src_port
+    source_columns:
+      extractor_a: "Src Port"
+      extractor_b: "Src Port"
+      distrinet_csv: "Src Port"
+      unb_csv: "Source Port"
+    dtype: int64
+    unit: port
+    definition: "Transport source port of the initiating packet (0 if non-TCP/UDP)."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_no_l4_port"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: identifier
+    role: identifier
+    verifiable: false
+
+  - name: dst_ip
+    source_columns:
+      extractor_a: "Dst IP"
+      extractor_b: "Dst IP"
+      distrinet_csv: "Dst IP"
+      unb_csv: "Destination IP"
+    dtype: string
+    unit: none
+    definition: "IPv4 destination address of the first packet initiating the flow."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "null_forbidden"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: identifier
+    role: identifier
+    verifiable: false
+
+  - name: dst_port
+    source_columns:
+      extractor_a: "Dst Port"
+      extractor_b: "Dst Port"
+      distrinet_csv: "Dst Port"
+      unb_csv: "Destination Port"
+    dtype: int64
+    unit: port
+    definition: "Transport destination port of the initiating packet (0 if non-TCP/UDP)."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_no_l4_port"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: identifier
+    role: identifier
+    verifiable: false
+
+  - name: protocol
+    source_columns:
+      extractor_a: "Protocol"
+      extractor_b: "Protocol"
+      distrinet_csv: "Protocol"
+      unb_csv: "Protocol"
+    dtype: int64
+    unit: protocol_number
+    definition: "IPv4 protocol number (6=TCP, 17=UDP, 0=other)."
+    definition_source: cic_official
+    direction: both
+    aggregation: flow
+    missing_behavior: "null_forbidden"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: identifier
+    role: identifier
+    verifiable: false
+
+  - name: timestamp_str
+    source_columns:
+      extractor_a: "Timestamp"
+      extractor_b: "Timestamp"
+      distrinet_csv: "Timestamp"
+      unb_csv: "Timestamp"
+    dtype: string
+    unit: datetime_string
+    definition: "Human-formatted flow start timestamp emitted by extractor (subject to host timezone)."
+    definition_source: cic_official
+    direction: none
+    aggregation: flow
+    missing_behavior: "string_preserved"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: timestamp_meta
+    role: timestamp_meta
+    verifiable: false
+
+  - name: start_epoch_us
+    source_columns:
+      extractor_a: "Start Epoch Us"
+      extractor_b: "Start Epoch Us"
+    dtype: int64
+    unit: us
+    definition: "Raw UTC PCAP capture timestamp in microseconds of first packet in flow (output-only patch)."
+    definition_source: team
+    direction: none
+    aggregation: flow
+    missing_behavior: "null_forbidden"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: timestamp_meta
+    role: timestamp_meta
+    verifiable: false
+
+  - name: end_epoch_us
+    source_columns:
+      extractor_a: "End Epoch Us"
+      extractor_b: "End Epoch Us"
+    dtype: int64
+    unit: us
+    definition: "Raw UTC PCAP capture timestamp in microseconds of last packet in flow (output-only patch)."
+    definition_source: team
+    direction: none
+    aggregation: flow
+    missing_behavior: "null_forbidden"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: timestamp_meta
+    role: timestamp_meta
+    verifiable: false
+
+  - name: raw_label
+    source_columns:
+      extractor_a: "Label"
+      extractor_b: "Label"
+      distrinet_csv: "Label"
+      unb_csv: "Label"
+    dtype: string
+    unit: label
+    definition: "Raw label string column from extractor or published CSV."
+    definition_source: engelen_2021
+    direction: none
+    aggregation: flow
+    missing_behavior: "string_preserved"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: label
+    role: label
+    verifiable: false
+
+  # --- Group: duration_iat ---
+  - name: flow_duration
+    source_columns:
+      extractor_a: "Flow Duration"
+      extractor_b: "Flow Duration"
+      distrinet_csv: "Flow Duration"
+      unb_csv: "Flow Duration"
+    dtype: float64
+    unit: us
+    definition: "Elapsed time in microseconds between last and first packet timestamps in the flow."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_for_single_packet"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  # --- Group: fwd_bwd_counts ---
+  - name: tot_fwd_pkts
+    source_columns:
+      extractor_a: "Total Fwd Packet"
+      extractor_b: "Total Fwd Packet"
+      distrinet_csv: "Total Fwd Packet"
+      unb_csv: "Total Fwd Packets"
+    dtype: float64
+    unit: count
+    definition: "Total count of packets travelling in the forward direction (src_ip -> dst_ip)."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_absent"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: fwd_bwd_counts
+    role: feature
+    verifiable: true
+
+  - name: tot_bwd_pkts
+    source_columns:
+      extractor_a: "Total Bwd packets"
+      extractor_b: "Total Bwd packets"
+      distrinet_csv: "Total Bwd packets"
+      unb_csv: "Total Backward Packets"
+    dtype: float64
+    unit: count
+    definition: "Total count of packets travelling in the backward direction (dst_ip -> src_ip)."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_absent"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: fwd_bwd_counts
+    role: feature
+    verifiable: true
+
+  - name: totlen_fwd_pkts
+    source_columns:
+      extractor_a: "Total Length of Fwd Packet"
+      extractor_b: "Total Length of Fwd Packet"
+      distrinet_csv: "Total Length of Fwd Packet"
+      unb_csv: "Total Length of Fwd Packets"
+    dtype: float64
+    unit: bytes
+    definition: "Sum of L4 transport payload lengths (bytes) across all forward packets."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_absent"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: fwd_bwd_counts
+    role: feature
+    verifiable: true
+
+  - name: totlen_bwd_pkts
+    source_columns:
+      extractor_a: "Total Length of Bwd Packet"
+      extractor_b: "Total Length of Bwd Packet"
+      distrinet_csv: "Total Length of Bwd Packet"
+      unb_csv: "Total Length of Bwd Packets"
+    dtype: float64
+    unit: bytes
+    definition: "Sum of L4 transport payload lengths (bytes) across all backward packets."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_absent"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: fwd_bwd_counts
+    role: feature
+    verifiable: true
+
+  # --- Group: length_stats ---
+  - name: fwd_pkt_len_max
+    source_columns:
+      extractor_a: "Fwd Packet Length Max"
+      extractor_b: "Fwd Packet Length Max"
+      distrinet_csv: "Fwd Packet Length Max"
+      unb_csv: "Fwd Packet Length Max"
+    dtype: float64
+    unit: bytes
+    definition: "Maximum L4 transport payload length (bytes) among forward packets."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  - name: fwd_pkt_len_min
+    source_columns:
+      extractor_a: "Fwd Packet Length Min"
+      extractor_b: "Fwd Packet Length Min"
+      distrinet_csv: "Fwd Packet Length Min"
+      unb_csv: "Fwd Packet Length Min"
+    dtype: float64
+    unit: bytes
+    definition: "Minimum L4 transport payload length (bytes) among forward packets."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  - name: fwd_pkt_len_mean
+    source_columns:
+      extractor_a: "Fwd Packet Length Mean"
+      extractor_b: "Fwd Packet Length Mean"
+      distrinet_csv: "Fwd Packet Length Mean"
+      unb_csv: "Fwd Packet Length Mean"
+    dtype: float64
+    unit: bytes
+    definition: "Arithmetic mean of L4 payload lengths (bytes) across forward packets."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  - name: fwd_pkt_len_std
+    source_columns:
+      extractor_a: "Fwd Packet Length Std"
+      extractor_b: "Fwd Packet Length Std"
+      distrinet_csv: "Fwd Packet Length Std"
+      unb_csv: "Fwd Packet Length Std"
+    dtype: float64
+    unit: bytes
+    definition: "Sample standard deviation (ddof=1, 0 if n<=1) of L4 payload lengths across forward packets."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  - name: bwd_pkt_len_max
+    source_columns:
+      extractor_a: "Bwd Packet Length Max"
+      extractor_b: "Bwd Packet Length Max"
+      distrinet_csv: "Bwd Packet Length Max"
+      unb_csv: "Bwd Packet Length Max"
+    dtype: float64
+    unit: bytes
+    definition: "Maximum L4 transport payload length (bytes) among backward packets."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  - name: bwd_pkt_len_min
+    source_columns:
+      extractor_a: "Bwd Packet Length Min"
+      extractor_b: "Bwd Packet Length Min"
+      distrinet_csv: "Bwd Packet Length Min"
+      unb_csv: "Bwd Packet Length Min"
+    dtype: float64
+    unit: bytes
+    definition: "Minimum L4 transport payload length (bytes) among backward packets."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  - name: bwd_pkt_len_mean
+    source_columns:
+      extractor_a: "Bwd Packet Length Mean"
+      extractor_b: "Bwd Packet Length Mean"
+      distrinet_csv: "Bwd Packet Length Mean"
+      unb_csv: "Bwd Packet Length Mean"
+    dtype: float64
+    unit: bytes
+    definition: "Arithmetic mean of L4 payload lengths (bytes) across backward packets."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  - name: bwd_pkt_len_std
+    source_columns:
+      extractor_a: "Bwd Packet Length Std"
+      extractor_b: "Bwd Packet Length Std"
+      distrinet_csv: "Bwd Packet Length Std"
+      unb_csv: "Bwd Packet Length Std"
+    dtype: float64
+    unit: bytes
+    definition: "Sample standard deviation (ddof=1, 0 if n<=1) of L4 payload lengths across backward packets."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  # --- Group: rates ---
+  - name: flow_byts_s
+    source_columns:
+      extractor_a: "Flow Bytes/s"
+      extractor_b: "Flow Bytes/s"
+      distrinet_csv: "Flow Bytes/s"
+      unb_csv: "Flow Bytes/s"
+    dtype: float64
+    unit: bytes_per_s
+    definition: "Total L4 payload bytes divided by flow duration in seconds (duration_us / 1e6); non-finite if duration == 0."
+    definition_source: cic_official
+    direction: both
+    aggregation: flow
+    missing_behavior: "preserve_nonfinite_for_e3"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: rates
+    role: feature
+    verifiable: true
+
+  - name: flow_pkts_s
+    source_columns:
+      extractor_a: "Flow Packets/s"
+      extractor_b: "Flow Packets/s"
+      distrinet_csv: "Flow Packets/s"
+      unb_csv: "Flow Packets/s"
+    dtype: float64
+    unit: packets_per_s
+    definition: "Total flow packets divided by flow duration in seconds (duration_us / 1e6); non-finite if duration == 0."
+    definition_source: cic_official
+    direction: both
+    aggregation: flow
+    missing_behavior: "preserve_nonfinite_for_e3"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: rates
+    role: feature
+    verifiable: true
+
+  # --- Group: duration_iat (Flow/Fwd/Bwd IAT) ---
+  - name: flow_iat_mean
+    source_columns:
+      extractor_a: "Flow IAT Mean"
+      extractor_b: "Flow IAT Mean"
+      distrinet_csv: "Flow IAT Mean"
+      unb_csv: "Flow IAT Mean"
+    dtype: float64
+    unit: us
+    definition: "Mean inter-arrival time (us) between consecutive packets in the flow (0 if n<=1)."
+    definition_source: cic_official
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 1.0e-6
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  - name: flow_iat_std
+    source_columns:
+      extractor_a: "Flow IAT Std"
+      extractor_b: "Flow IAT Std"
+      distrinet_csv: "Flow IAT Std"
+      unb_csv: "Flow IAT Std"
+    dtype: float64
+    unit: us
+    definition: "Sample standard deviation (ddof=1) of flow inter-arrival times in us (0 if <=1 IAT)."
+    definition_source: cic_official
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_2"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 1.0e-6
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  - name: flow_iat_max
+    source_columns:
+      extractor_a: "Flow IAT Max"
+      extractor_b: "Flow IAT Max"
+      distrinet_csv: "Flow IAT Max"
+      unb_csv: "Flow IAT Max"
+    dtype: float64
+    unit: us
+    definition: "Maximum inter-arrival time (us) between consecutive packets in the flow."
+    definition_source: cic_official
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  - name: flow_iat_min
+    source_columns:
+      extractor_a: "Flow IAT Min"
+      extractor_b: "Flow IAT Min"
+      distrinet_csv: "Flow IAT Min"
+      unb_csv: "Flow IAT Min"
+    dtype: float64
+    unit: us
+    definition: "Minimum inter-arrival time (us) between consecutive packets in the flow."
+    definition_source: cic_official
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  - name: fwd_iat_tot
+    source_columns:
+      extractor_a: "Fwd IAT Total"
+      extractor_b: "Fwd IAT Total"
+      distrinet_csv: "Fwd IAT Total"
+      unb_csv: "Fwd IAT Total"
+    dtype: float64
+    unit: us
+    definition: "Sum of inter-arrival times (us) between consecutive forward packets."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  - name: fwd_iat_mean
+    source_columns:
+      extractor_a: "Fwd IAT Mean"
+      extractor_b: "Fwd IAT Mean"
+      distrinet_csv: "Fwd IAT Mean"
+      unb_csv: "Fwd IAT Mean"
+    dtype: float64
+    unit: us
+    definition: "Mean inter-arrival time (us) between consecutive forward packets."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 1.0e-6
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  - name: fwd_iat_std
+    source_columns:
+      extractor_a: "Fwd IAT Std"
+      extractor_b: "Fwd IAT Std"
+      distrinet_csv: "Fwd IAT Std"
+      unb_csv: "Fwd IAT Std"
+    dtype: float64
+    unit: us
+    definition: "Sample standard deviation (ddof=1) of forward inter-arrival times in us."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_2"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 1.0e-6
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  - name: fwd_iat_max
+    source_columns:
+      extractor_a: "Fwd IAT Max"
+      extractor_b: "Fwd IAT Max"
+      distrinet_csv: "Fwd IAT Max"
+      unb_csv: "Fwd IAT Max"
+    dtype: float64
+    unit: us
+    definition: "Maximum inter-arrival time (us) between consecutive forward packets."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  - name: fwd_iat_min
+    source_columns:
+      extractor_a: "Fwd IAT Min"
+      extractor_b: "Fwd IAT Min"
+      distrinet_csv: "Fwd IAT Min"
+      unb_csv: "Fwd IAT Min"
+    dtype: float64
+    unit: us
+    definition: "Minimum inter-arrival time (us) between consecutive forward packets."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  - name: bwd_iat_tot
+    source_columns:
+      extractor_a: "Bwd IAT Total"
+      extractor_b: "Bwd IAT Total"
+      distrinet_csv: "Bwd IAT Total"
+      unb_csv: "Bwd IAT Total"
+    dtype: float64
+    unit: us
+    definition: "Sum of inter-arrival times (us) between consecutive backward packets."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  - name: bwd_iat_mean
+    source_columns:
+      extractor_a: "Bwd IAT Mean"
+      extractor_b: "Bwd IAT Mean"
+      distrinet_csv: "Bwd IAT Mean"
+      unb_csv: "Bwd IAT Mean"
+    dtype: float64
+    unit: us
+    definition: "Mean inter-arrival time (us) between consecutive backward packets."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 1.0e-6
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  - name: bwd_iat_std
+    source_columns:
+      extractor_a: "Bwd IAT Std"
+      extractor_b: "Bwd IAT Std"
+      distrinet_csv: "Bwd IAT Std"
+      unb_csv: "Bwd IAT Std"
+    dtype: float64
+    unit: us
+    definition: "Sample standard deviation (ddof=1) of backward inter-arrival times in us."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_2"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 1.0e-6
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  - name: bwd_iat_max
+    source_columns:
+      extractor_a: "Bwd IAT Max"
+      extractor_b: "Bwd IAT Max"
+      distrinet_csv: "Bwd IAT Max"
+      unb_csv: "Bwd IAT Max"
+    dtype: float64
+    unit: us
+    definition: "Maximum inter-arrival time (us) between consecutive backward packets."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  - name: bwd_iat_min
+    source_columns:
+      extractor_a: "Bwd IAT Min"
+      extractor_b: "Bwd IAT Min"
+      distrinet_csv: "Bwd IAT Min"
+      unb_csv: "Bwd IAT Min"
+    dtype: float64
+    unit: us
+    definition: "Minimum inter-arrival time (us) between consecutive backward packets."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: duration_iat
+    role: feature
+    verifiable: true
+
+  # --- Group: flags (directional PSH/URG) ---
+  - name: fwd_psh_flags
+    source_columns:
+      extractor_a: "Fwd PSH Flags"
+      extractor_b: "Fwd PSH Flags"
+      distrinet_csv: "Fwd PSH Flags"
+      unb_csv: "Fwd PSH Flags"
+    dtype: float64
+    unit: count
+    definition: "Count of forward TCP packets with the PSH flag set (corrected per Engelen et al. 2021)."
+    definition_source: engelen_2021
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_for_non_tcp"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: flags
+    role: feature
+    verifiable: true
+
+  - name: bwd_psh_flags
+    source_columns:
+      extractor_a: "Bwd PSH Flags"
+      extractor_b: "Bwd PSH Flags"
+      distrinet_csv: "Bwd PSH Flags"
+      unb_csv: "Bwd PSH Flags"
+    dtype: float64
+    unit: count
+    definition: "Count of backward TCP packets with the PSH flag set (corrected per Engelen et al. 2021)."
+    definition_source: engelen_2021
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_for_non_tcp"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: flags
+    role: feature
+    verifiable: true
+
+  - name: fwd_urg_flags
+    source_columns:
+      extractor_a: "Fwd URG Flags"
+      extractor_b: "Fwd URG Flags"
+      distrinet_csv: "Fwd URG Flags"
+      unb_csv: "Fwd URG Flags"
+    dtype: float64
+    unit: count
+    definition: "Count of forward TCP packets with the URG flag set (corrected per Engelen et al. 2021)."
+    definition_source: engelen_2021
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_for_non_tcp"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: flags
+    role: feature
+    verifiable: true
+
+  - name: bwd_urg_flags
+    source_columns:
+      extractor_a: "Bwd URG Flags"
+      extractor_b: "Bwd URG Flags"
+      distrinet_csv: "Bwd URG Flags"
+      unb_csv: "Bwd URG Flags"
+    dtype: float64
+    unit: count
+    definition: "Count of backward TCP packets with the URG flag set (corrected per Engelen et al. 2021)."
+    definition_source: engelen_2021
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_for_non_tcp"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: flags
+    role: feature
+    verifiable: true
+
+  # --- Group: header_window ---
+  - name: fwd_header_len
+    source_columns:
+      extractor_a: "Fwd Header Length"
+      extractor_b: "Fwd Header Length"
+      distrinet_csv: "Fwd Header Length"
+      unb_csv: "Fwd Header Length"
+    dtype: float64
+    unit: bytes
+    definition: "Sum of L4 transport header lengths in bytes (TCP data offset * 4 including options, UDP = 8) for forward packets."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: header_window
+    role: feature
+    verifiable: true
+
+  - name: bwd_header_len
+    source_columns:
+      extractor_a: "Bwd Header Length"
+      extractor_b: "Bwd Header Length"
+      distrinet_csv: "Bwd Header Length"
+      unb_csv: "Bwd Header Length"
+    dtype: float64
+    unit: bytes
+    definition: "Sum of L4 transport header lengths in bytes (TCP data offset * 4 including options, UDP = 8) for backward packets."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: header_window
+    role: feature
+    verifiable: true
+
+  # --- Group: rates (directional) ---
+  - name: fwd_pkts_s
+    source_columns:
+      extractor_a: "Fwd Packets/s"
+      extractor_b: "Fwd Packets/s"
+      distrinet_csv: "Fwd Packets/s"
+      unb_csv: "Fwd Packets/s"
+    dtype: float64
+    unit: packets_per_s
+    definition: "Forward packet count divided by flow duration in seconds (0 if duration == 0)."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_duration_zero"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: rates
+    role: feature
+    verifiable: true
+
+  - name: bwd_pkts_s
+    source_columns:
+      extractor_a: "Bwd Packets/s"
+      extractor_b: "Bwd Packets/s"
+      distrinet_csv: "Bwd Packets/s"
+      unb_csv: "Bwd Packets/s"
+    dtype: float64
+    unit: packets_per_s
+    definition: "Backward packet count divided by flow duration in seconds (0 if duration == 0)."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_duration_zero"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: rates
+    role: feature
+    verifiable: true
+
+  # --- Group: length_stats (overall flow) ---
+  - name: pkt_len_min
+    source_columns:
+      extractor_a: "Packet Length Min"
+      extractor_b: "Packet Length Min"
+      distrinet_csv: "Packet Length Min"
+      unb_csv: "Min Packet Length"
+    dtype: float64
+    unit: bytes
+    definition: "Minimum L4 payload length (bytes) across all packets in the flow (each packet counted once)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  - name: pkt_len_max
+    source_columns:
+      extractor_a: "Packet Length Max"
+      extractor_b: "Packet Length Max"
+      distrinet_csv: "Packet Length Max"
+      unb_csv: "Max Packet Length"
+    dtype: float64
+    unit: bytes
+    definition: "Maximum L4 payload length (bytes) across all packets in the flow (each packet counted once)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  - name: pkt_len_mean
+    source_columns:
+      extractor_a: "Packet Length Mean"
+      extractor_b: "Packet Length Mean"
+      distrinet_csv: "Packet Length Mean"
+      unb_csv: "Packet Length Mean"
+    dtype: float64
+    unit: bytes
+    definition: "Arithmetic mean of L4 payload lengths (bytes) across all flow packets (each packet counted once)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  - name: pkt_len_std
+    source_columns:
+      extractor_a: "Packet Length Std"
+      extractor_b: "Packet Length Std"
+      distrinet_csv: "Packet Length Std"
+      unb_csv: "Packet Length Std"
+    dtype: float64
+    unit: bytes
+    definition: "Sample standard deviation (ddof=1) of L4 payload lengths across all flow packets (each packet counted once)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  - name: pkt_len_var
+    source_columns:
+      extractor_a: "Packet Length Variance"
+      extractor_b: "Packet Length Variance"
+      distrinet_csv: "Packet Length Variance"
+      unb_csv: "Packet Length Variance"
+    dtype: float64
+    unit: bytes_squared
+    definition: "Sample variance (ddof=1) of L4 payload lengths across all flow packets (each packet counted once)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_if_n_le_1"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  # --- Group: flags (overall TCP flags) ---
+  - name: fin_flag_cnt
+    source_columns:
+      extractor_a: "FIN Flag Count"
+      extractor_b: "FIN Flag Count"
+      distrinet_csv: "FIN Flag Count"
+      unb_csv: "FIN Flag Count"
+    dtype: float64
+    unit: count
+    definition: "Total count of TCP packets in flow with FIN flag set."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_for_non_tcp"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: flags
+    role: feature
+    verifiable: true
+
+  - name: syn_flag_cnt
+    source_columns:
+      extractor_a: "SYN Flag Count"
+      extractor_b: "SYN Flag Count"
+      distrinet_csv: "SYN Flag Count"
+      unb_csv: "SYN Flag Count"
+    dtype: float64
+    unit: count
+    definition: "Total count of TCP packets in flow with SYN flag set."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_for_non_tcp"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: flags
+    role: feature
+    verifiable: true
+
+  - name: rst_flag_cnt
+    source_columns:
+      extractor_a: "RST Flag Count"
+      extractor_b: "RST Flag Count"
+      distrinet_csv: "RST Flag Count"
+      unb_csv: "RST Flag Count"
+    dtype: float64
+    unit: count
+    definition: "Total count of TCP packets in flow with RST flag set."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_for_non_tcp"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: flags
+    role: feature
+    verifiable: true
+
+  - name: psh_flag_cnt
+    source_columns:
+      extractor_a: "PSH Flag Count"
+      extractor_b: "PSH Flag Count"
+      distrinet_csv: "PSH Flag Count"
+      unb_csv: "PSH Flag Count"
+    dtype: float64
+    unit: count
+    definition: "Total count of TCP packets in flow with PSH flag set."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_for_non_tcp"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: flags
+    role: feature
+    verifiable: true
+
+  - name: ack_flag_cnt
+    source_columns:
+      extractor_a: "ACK Flag Count"
+      extractor_b: "ACK Flag Count"
+      distrinet_csv: "ACK Flag Count"
+      unb_csv: "ACK Flag Count"
+    dtype: float64
+    unit: count
+    definition: "Total count of TCP packets in flow with ACK flag set."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_for_non_tcp"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: flags
+    role: feature
+    verifiable: true
+
+  - name: urg_flag_cnt
+    source_columns:
+      extractor_a: "URG Flag Count"
+      extractor_b: "URG Flag Count"
+      distrinet_csv: "URG Flag Count"
+      unb_csv: "URG Flag Count"
+    dtype: float64
+    unit: count
+    definition: "Total count of TCP packets in flow with URG flag set."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_for_non_tcp"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: flags
+    role: feature
+    verifiable: true
+
+  - name: cwe_flag_cnt
+    source_columns:
+      extractor_a: "CWR Flag Count"
+      extractor_b: "CWR Flag Count"
+      distrinet_csv: "CWR Flag Count"
+      unb_csv: "CWE Flag Count"
+    dtype: float64
+    unit: count
+    definition: "Total count of TCP packets in flow with CWR (CWE) flag set."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_for_non_tcp"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: flags
+    role: feature
+    verifiable: true
+
+  - name: ece_flag_cnt
+    source_columns:
+      extractor_a: "ECE Flag Count"
+      extractor_b: "ECE Flag Count"
+      distrinet_csv: "ECE Flag Count"
+      unb_csv: "ECE Flag Count"
+    dtype: float64
+    unit: count
+    definition: "Total count of TCP packets in flow with ECE flag set."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_for_non_tcp"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: flags
+    role: feature
+    verifiable: true
+
+  # --- Group: fwd_bwd_counts / length_stats derived ratios & averages ---
+  - name: down_up_ratio
+    source_columns:
+      extractor_a: "Down/Up Ratio"
+      extractor_b: "Down/Up Ratio"
+      distrinet_csv: "Down/Up Ratio"
+      unb_csv: "Down/Up Ratio"
+    dtype: float64
+    unit: ratio
+    definition: "Floating-point ratio of backward packet count to forward packet count (0 if forward count == 0)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_if_no_fwd"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: fwd_bwd_counts
+    role: feature
+    verifiable: true
+
+  - name: pkt_size_avg
+    source_columns:
+      extractor_a: "Average Packet Size"
+      extractor_b: "Average Packet Size"
+      distrinet_csv: "Average Packet Size"
+      unb_csv: "Average Packet Size"
+    dtype: float64
+    unit: bytes
+    definition: "Total L4 payload bytes across flow divided by total packet count (0 if packet count == 0)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  - name: fwd_seg_size_avg
+    source_columns:
+      extractor_a: "Fwd Segment Size Avg"
+      extractor_b: "Fwd Segment Size Avg"
+      distrinet_csv: "Fwd Segment Size Avg"
+      unb_csv: "Avg Fwd Segment Size"
+    dtype: float64
+    unit: bytes
+    definition: "Mean forward L4 payload length (total forward payload bytes / forward packet count)."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  - name: bwd_seg_size_avg
+    source_columns:
+      extractor_a: "Bwd Segment Size Avg"
+      extractor_b: "Bwd Segment Size Avg"
+      distrinet_csv: "Bwd Segment Size Avg"
+      unb_csv: "Avg Bwd Segment Size"
+    dtype: float64
+    unit: bytes
+    definition: "Mean backward L4 payload length (total backward payload bytes / backward packet count)."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: length_stats
+    role: feature
+    verifiable: true
+
+  # --- Group: bulk ---
+  - name: fwd_byts_b_avg
+    source_columns:
+      extractor_a: "Fwd Bytes/Bulk Avg"
+      extractor_b: "Fwd Bytes/Bulk Avg"
+      distrinet_csv: "Fwd Bytes/Bulk Avg"
+      unb_csv: "Fwd Avg Bytes/Bulk"
+    dtype: float64
+    unit: bytes
+    definition: "Average number of bytes transferred per forward bulk state."
+    definition_source: cic_official
+    direction: forward
+    aggregation: bulk
+    missing_behavior: "zero_if_no_bulk"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: bulk
+    role: feature
+    verifiable: false
+
+  - name: fwd_pkts_b_avg
+    source_columns:
+      extractor_a: "Fwd Packet/Bulk Avg"
+      extractor_b: "Fwd Packet/Bulk Avg"
+      distrinet_csv: "Fwd Packet/Bulk Avg"
+      unb_csv: "Fwd Avg Packets/Bulk"
+    dtype: float64
+    unit: count
+    definition: "Average number of packets transferred per forward bulk state."
+    definition_source: cic_official
+    direction: forward
+    aggregation: bulk
+    missing_behavior: "zero_if_no_bulk"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: bulk
+    role: feature
+    verifiable: false
+
+  - name: fwd_blk_rate_avg
+    source_columns:
+      extractor_a: "Fwd Bulk Rate Avg"
+      extractor_b: "Fwd Bulk Rate Avg"
+      distrinet_csv: "Fwd Bulk Rate Avg"
+      unb_csv: "Fwd Avg Bulk Rate"
+    dtype: float64
+    unit: bytes_per_s
+    definition: "Average byte transfer rate during forward bulk periods."
+    definition_source: cic_official
+    direction: forward
+    aggregation: bulk
+    missing_behavior: "zero_if_no_bulk"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: bulk
+    role: feature
+    verifiable: false
+
+  - name: bwd_byts_b_avg
+    source_columns:
+      extractor_a: "Bwd Bytes/Bulk Avg"
+      extractor_b: "Bwd Bytes/Bulk Avg"
+      distrinet_csv: "Bwd Bytes/Bulk Avg"
+      unb_csv: "Bwd Avg Bytes/Bulk"
+    dtype: float64
+    unit: bytes
+    definition: "Average number of bytes transferred per backward bulk state."
+    definition_source: cic_official
+    direction: backward
+    aggregation: bulk
+    missing_behavior: "zero_if_no_bulk"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: bulk
+    role: feature
+    verifiable: false
+
+  - name: bwd_pkts_b_avg
+    source_columns:
+      extractor_a: "Bwd Packet/Bulk Avg"
+      extractor_b: "Bwd Packet/Bulk Avg"
+      distrinet_csv: "Bwd Packet/Bulk Avg"
+      unb_csv: "Bwd Avg Packets/Bulk"
+    dtype: float64
+    unit: count
+    definition: "Average number of packets transferred per backward bulk state."
+    definition_source: cic_official
+    direction: backward
+    aggregation: bulk
+    missing_behavior: "zero_if_no_bulk"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: bulk
+    role: feature
+    verifiable: false
+
+  - name: bwd_blk_rate_avg
+    source_columns:
+      extractor_a: "Bwd Bulk Rate Avg"
+      extractor_b: "Bwd Bulk Rate Avg"
+      distrinet_csv: "Bwd Bulk Rate Avg"
+      unb_csv: "Bwd Avg Bulk Rate"
+    dtype: float64
+    unit: bytes_per_s
+    definition: "Average byte transfer rate during backward bulk periods."
+    definition_source: cic_official
+    direction: backward
+    aggregation: bulk
+    missing_behavior: "zero_if_no_bulk"
+    epsilon: 1.0e-6
+    tolerance_abs: 1.0e-6
+    tolerance_rel: 1.0e-6
+    group: bulk
+    role: feature
+    verifiable: false
+
+  # --- Group: subflow ---
+  - name: subflow_fwd_pkts
+    source_columns:
+      extractor_a: "Subflow Fwd Packets"
+      extractor_b: "Subflow Fwd Packets"
+      distrinet_csv: "Subflow Fwd Packets"
+      unb_csv: "Subflow Fwd Packets"
+    dtype: float64
+    unit: count
+    definition: "Average number of forward packets per 1-second-gap subflow."
+    definition_source: cic_official
+    direction: forward
+    aggregation: subflow
+    missing_behavior: "zero_if_no_subflow"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 1.0e-6
+    group: subflow
+    role: feature
+    verifiable: false
+
+  - name: subflow_fwd_byts
+    source_columns:
+      extractor_a: "Subflow Fwd Bytes"
+      extractor_b: "Subflow Fwd Bytes"
+      distrinet_csv: "Subflow Fwd Bytes"
+      unb_csv: "Subflow Fwd Bytes"
+    dtype: float64
+    unit: bytes
+    definition: "Average number of forward payload bytes per 1-second-gap subflow."
+    definition_source: cic_official
+    direction: forward
+    aggregation: subflow
+    missing_behavior: "zero_if_no_subflow"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 1.0e-6
+    group: subflow
+    role: feature
+    verifiable: false
+
+  - name: subflow_bwd_pkts
+    source_columns:
+      extractor_a: "Subflow Bwd Packets"
+      extractor_b: "Subflow Bwd Packets"
+      distrinet_csv: "Subflow Bwd Packets"
+      unb_csv: "Subflow Bwd Packets"
+    dtype: float64
+    unit: count
+    definition: "Average number of backward packets per 1-second-gap subflow."
+    definition_source: cic_official
+    direction: backward
+    aggregation: subflow
+    missing_behavior: "zero_if_no_subflow"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 1.0e-6
+    group: subflow
+    role: feature
+    verifiable: false
+
+  - name: subflow_bwd_byts
+    source_columns:
+      extractor_a: "Subflow Bwd Bytes"
+      extractor_b: "Subflow Bwd Bytes"
+      distrinet_csv: "Subflow Bwd Bytes"
+      unb_csv: "Subflow Bwd Bytes"
+    dtype: float64
+    unit: bytes
+    definition: "Average number of backward payload bytes per 1-second-gap subflow."
+    definition_source: cic_official
+    direction: backward
+    aggregation: subflow
+    missing_behavior: "zero_if_no_subflow"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 1.0e-6
+    group: subflow
+    role: feature
+    verifiable: false
+
+  # --- Group: header_window (TCP window & segment metadata) ---
+  - name: init_fwd_win_byts
+    source_columns:
+      extractor_a: "FWD Init Win Bytes"
+      extractor_b: "FWD Init Win Bytes"
+      distrinet_csv: "FWD Init Win Bytes"
+      unb_csv: "Init_Win_bytes_forward"
+    dtype: float64
+    unit: bytes
+    definition: "TCP window size advertised in the first forward TCP packet (0 or sentinel -1 if non-TCP/unobserved)."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "sentinel_-1_or_zero_if_non_tcp"
+    sentinel_values:
+      - -1.0
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: header_window
+    role: feature
+    verifiable: true
+
+  - name: init_bwd_win_byts
+    source_columns:
+      extractor_a: "Bwd Init Win Bytes"
+      extractor_b: "Bwd Init Win Bytes"
+      distrinet_csv: "Bwd Init Win Bytes"
+      unb_csv: "Init_Win_bytes_backward"
+    dtype: float64
+    unit: bytes
+    definition: "TCP window size advertised in the first backward TCP packet (0 or sentinel -1 if no backward TCP packet)."
+    definition_source: cic_official
+    direction: backward
+    aggregation: flow
+    missing_behavior: "sentinel_-1_or_zero_if_absent"
+    sentinel_values:
+      - -1.0
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: header_window
+    role: feature
+    verifiable: true
+
+  - name: fwd_act_data_pkts
+    source_columns:
+      extractor_a: "Fwd Act Data Pkts"
+      extractor_b: "Fwd Act Data Pkts"
+      distrinet_csv: "Fwd Act Data Pkts"
+      unb_csv: "act_data_pkt_fwd"
+    dtype: float64
+    unit: count
+    definition: "Count of forward packets carrying at least 1 byte of L4 payload."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_none"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: fwd_bwd_counts
+    role: feature
+    verifiable: true
+
+  - name: fwd_seg_size_min
+    source_columns:
+      extractor_a: "Fwd Seg Size Min"
+      extractor_b: "Fwd Seg Size Min"
+      distrinet_csv: "Fwd Seg Size Min"
+      unb_csv: "min_seg_size_forward"
+    dtype: float64
+    unit: bytes
+    definition: "Minimum L4 transport header length (bytes) observed across forward packets."
+    definition_source: cic_official
+    direction: forward
+    aggregation: flow
+    missing_behavior: "zero_if_empty"
+    epsilon: 1.0
+    tolerance_abs: 0.0
+    tolerance_rel: 0.0
+    group: header_window
+    role: feature
+    verifiable: true
+
+  # --- Group: active_idle ---
+  - name: active_mean
+    source_columns:
+      extractor_a: "Active Mean"
+      extractor_b: "Active Mean"
+      distrinet_csv: "Active Mean"
+      unb_csv: "Active Mean"
+    dtype: float64
+    unit: us
+    definition: "Mean duration (us) of active periods before an idle gap exceeding activity_timeout (5 s)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: active_idle_5s
+    missing_behavior: "zero_if_no_idle_gap"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 1.0e-6
+    group: active_idle
+    role: feature
+    verifiable: true
+
+  - name: active_std
+    source_columns:
+      extractor_a: "Active Std"
+      extractor_b: "Active Std"
+      distrinet_csv: "Active Std"
+      unb_csv: "Active Std"
+    dtype: float64
+    unit: us
+    definition: "Sample standard deviation (ddof=1) of active period durations (us)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: active_idle_5s
+    missing_behavior: "zero_if_le_1_period"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 1.0e-6
+    group: active_idle
+    role: feature
+    verifiable: true
+
+  - name: active_max
+    source_columns:
+      extractor_a: "Active Max"
+      extractor_b: "Active Max"
+      distrinet_csv: "Active Max"
+      unb_csv: "Active Max"
+    dtype: float64
+    unit: us
+    definition: "Maximum active period duration (us)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: active_idle_5s
+    missing_behavior: "zero_if_no_idle_gap"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: active_idle
+    role: feature
+    verifiable: true
+
+  - name: active_min
+    source_columns:
+      extractor_a: "Active Min"
+      extractor_b: "Active Min"
+      distrinet_csv: "Active Min"
+      unb_csv: "Active Min"
+    dtype: float64
+    unit: us
+    definition: "Minimum active period duration (us)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: active_idle_5s
+    missing_behavior: "zero_if_no_idle_gap"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: active_idle
+    role: feature
+    verifiable: true
+
+  - name: idle_mean
+    source_columns:
+      extractor_a: "Idle Mean"
+      extractor_b: "Idle Mean"
+      distrinet_csv: "Idle Mean"
+      unb_csv: "Idle Mean"
+    dtype: float64
+    unit: us
+    definition: "Mean duration (us) of idle gaps exceeding activity_timeout (5 s)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: active_idle_5s
+    missing_behavior: "zero_if_no_idle_gap"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 1.0e-6
+    group: active_idle
+    role: feature
+    verifiable: true
+
+  - name: idle_std
+    source_columns:
+      extractor_a: "Idle Std"
+      extractor_b: "Idle Std"
+      distrinet_csv: "Idle Std"
+      unb_csv: "Idle Std"
+    dtype: float64
+    unit: us
+    definition: "Sample standard deviation (ddof=1) of idle gap durations (us)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: active_idle_5s
+    missing_behavior: "zero_if_le_1_gap"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 1.0e-6
+    group: active_idle
+    role: feature
+    verifiable: true
+
+  - name: idle_max
+    source_columns:
+      extractor_a: "Idle Max"
+      extractor_b: "Idle Max"
+      distrinet_csv: "Idle Max"
+      unb_csv: "Idle Max"
+    dtype: float64
+    unit: us
+    definition: "Maximum idle gap duration (us)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: active_idle_5s
+    missing_behavior: "zero_if_no_idle_gap"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: active_idle
+    role: feature
+    verifiable: true
+
+  - name: idle_min
+    source_columns:
+      extractor_a: "Idle Min"
+      extractor_b: "Idle Min"
+      distrinet_csv: "Idle Min"
+      unb_csv: "Idle Min"
+    dtype: float64
+    unit: us
+    definition: "Minimum idle gap duration (us)."
+    definition_source: engelen_2021
+    direction: both
+    aggregation: active_idle_5s
+    missing_behavior: "zero_if_no_idle_gap"
+    epsilon: 1.0
+    tolerance_abs: 1.0
+    tolerance_rel: 0.0
+    group: active_idle
+    role: feature
+    verifiable: true
