@@ -1,0 +1,21 @@
+{
+  "split_ratios": [
+    0.6,
+    0.2,
+    0.2
+  ],
+  "session_gap_s": 5.0,
+  "random_seed": 42,
+  "input_hashes": {
+    "pcap": "080c2250154c5a174c03660ed0f75a3858d41a27511ba716e780d7bcb1ec4c57",
+    "extractor_a_csv": "c5086b5bd5d50558be6109da2d5f52679b0c7ec00f17eb205ab000e8ca22d297",
+    "extractor_b_csv": "0404e1c1c5d8782c76ef256d36e951dab79be6598b88890ed6775ddbc4866d9d"
+  },
+  "total_groups": 319946,
+  "multi_label_groups": 0,
+  "b_flow_counts_by_split": {
+    "train": 193203,
+    "val": 64401,
+    "test": 64399
+  }
+}
