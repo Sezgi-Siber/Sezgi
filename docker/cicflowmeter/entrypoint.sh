@@ -17,13 +17,23 @@ ACTIVITY_TIMEOUT_US=$((ACTIVITY_TIMEOUT_S * 1000000))
 mkdir -p "$OUTPUT_DIR"
 export TZ=UTC
 
-# CICFlowMeter's InsertCsvRow opens, appends one line, and closes the output CSV on every flow.
-# Staging on container-local ext4 avoids millions of cross-OS bind-mount syscalls on Windows/macOS.
-LOCAL_OUT="$(mktemp -d /tmp/cfm_out.XXXXXX)"
-trap 'rm -rf "$LOCAL_OUT"' EXIT
+# Stage both input PCAP (via 4 MiB sequential reads) and output CSV on container-local ext4.
+# libpcap's tiny read()s and InsertCsvRow's per-flow open/write/close are ~30x slower over 9p/NTFS.
+LOCAL_WORK="$(mktemp -d /tmp/cfm_work.XXXXXX)"
+trap 'rm -rf "$LOCAL_WORK"' EXIT
+LOCAL_IN="$LOCAL_WORK/in"
+LOCAL_OUT="$LOCAL_WORK/out"
+mkdir -p "$LOCAL_IN" "$LOCAL_OUT"
+
+if [ -f "$INPUT_PATH" ]; then
+  LOCAL_TARGET="$LOCAL_IN/$(basename "$INPUT_PATH")"
+  dd if="$INPUT_PATH" of="$LOCAL_TARGET" bs=4M status=none
+else
+  LOCAL_TARGET="$INPUT_PATH"
+fi
 
 cd /CICFlowMeter/bin
-if ! ./cfm "$INPUT_PATH" "$LOCAL_OUT" "$FLOW_TIMEOUT_US" "$ACTIVITY_TIMEOUT_US" > "$LOCAL_OUT/cfm.log"; then
+if ! ./cfm "$LOCAL_TARGET" "$LOCAL_OUT" "$FLOW_TIMEOUT_US" "$ACTIVITY_TIMEOUT_US" > "$LOCAL_OUT/cfm.log"; then
   tail -c 4096 "$LOCAL_OUT/cfm.log" >&2 || true
   exit 1
 fi
