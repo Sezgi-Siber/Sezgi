@@ -75,3 +75,20 @@ def test_unb_ignored_duplicate_dropped_and_nonfinite_preserved() -> None:
     assert "Fwd Header Length.1" not in mapped.columns
     assert np.isinf(mapped.loc[0, "flow_byts_s"])
     assert pd.isna(mapped.loc[0, "flow_pkts_s"])
+
+
+def test_distrinet_csv_ignores_published_id_and_attempted_category_columns() -> None:
+    # Review Issue #6: Published DistriNet improved CSV includes 'id' and 'Attempted Category'
+    contract = load_contract(Path("contracts/feature_contract.yaml"))
+    sample_cols = {}
+    for spec in contract.features:
+        if "distrinet_csv" not in spec.source_columns:
+            continue
+        col = spec.source_columns["distrinet_csv"]
+        sample_cols[col] = ["val"] if spec.dtype == "string" else [1]
+    sample_cols["id"] = [42]
+    sample_cols["Attempted Category"] = [-1]
+    mapped = map_and_validate_frame(pd.DataFrame(sample_cols), contract, source_key="distrinet_csv")
+    assert "id" not in mapped.columns
+    assert "Attempted Category" not in mapped.columns
+    assert "flow_duration" in mapped.columns
