@@ -63,6 +63,7 @@ class FeatureContract(BaseModel):
 
     version: str
     ignored_duplicate_columns: dict[str, list[str]] = Field(default_factory=dict)
+    non_canonical_extra_columns: dict[str, list[str]] = Field(default_factory=dict)
     features: list[FeatureSpec]
 
     @field_validator("features")
@@ -124,8 +125,10 @@ def map_and_validate_frame(
     work = df.copy()
     work.columns = stripped_cols
 
-    ignored = set(contract.ignored_duplicate_columns.get(source_key, []))
-    present_ignored = [col for col in work.columns if col in ignored]
+    ignored_dups = set(contract.ignored_duplicate_columns.get(source_key, []))
+    non_canonical_extras = set(contract.non_canonical_extra_columns.get(source_key, []))
+    drop_allowed = ignored_dups | non_canonical_extras
+    present_ignored = [col for col in work.columns if col in drop_allowed]
     if present_ignored:
         work = work.drop(columns=present_ignored)
 
