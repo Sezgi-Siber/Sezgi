@@ -16,6 +16,9 @@ ACTIVITY_TIMEOUT_US=$((ACTIVITY_TIMEOUT_S * 1000000))
 
 mkdir -p "$OUTPUT_DIR"
 export TZ=UTC
+# Extractor B keeps terminated TCP flows in currentFlows until 5-tuple reuse or EOF;
+# default ~1.9 GiB JVM heap OOMs on 13 GB CIC-IDS2017 PCAPs without an explicit heap cap.
+export JAVA_OPTS="${JAVA_OPTS:--Xms1g -Xmx6g -XX:+UseG1GC}"
 
 # Stage both input PCAP (via 4 MiB sequential reads) and output CSV on container-local ext4.
 # libpcap's tiny read()s and InsertCsvRow's per-flow open/write/close are ~30x slower over 9p/NTFS.
