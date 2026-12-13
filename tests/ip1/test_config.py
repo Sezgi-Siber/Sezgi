@@ -23,6 +23,8 @@ def test_load_default_ip1_config_matches_pinned_spec_values() -> None:
     assert cfg.distrinet_min_feature_agree == 0.99
     assert cfg.needs_review_threshold == 0.05
     assert set(cfg.extractors.keys()) == {"extractor_a", "extractor_b"}
+    assert cfg.extractors["extractor_a"].commit_sha == "9d91f721cc3ef588f0d82ec0f19970660904812b"
+    assert cfg.extractors["extractor_b"].commit_sha == "bdd9644d446a962dde63e44fc960d5523cf5a8f3"
 
 
 def test_invalid_split_ratios_rejected(tmp_path: Path) -> None:
