@@ -19,6 +19,7 @@ def test_load_default_ip1_config_matches_pinned_spec_values() -> None:
     assert cfg.min_verified_flows == 1000
     assert cfg.test_unbiased_min == 300
     assert cfg.test_delta_exceed_target == 100
+    assert cfg.sample_oversample_ratio == 0.05
     assert cfg.distrinet_max_row_diff == 0.01
     assert cfg.distrinet_min_feature_agree == 0.99
     assert cfg.needs_review_threshold == 0.05
