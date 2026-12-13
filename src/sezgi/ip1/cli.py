@@ -92,7 +92,9 @@ def run_pilot_from_csvs(
         if not distrinet_gate["passed"]:
             raise RuntimeError(
                 f"Blocking B <-> DistriNet gate FAILED: row_diff={distrinet_gate['row_diff_ratio']:.4f}, "
-                f"feature_agree={distrinet_gate['feature_agree_rate']:.4f}"
+                f"min_per_feature_agree={distrinet_gate['min_per_feature_agree']:.4f} "
+                f"({distrinet_gate['min_per_feature_name']}), "
+                f"joint_feature_agree={distrinet_gate['joint_feature_agree_rate']:.4f}"
             )
 
     # Non-blocking diagnostic: A vs UNB V3 CSV (if provided).
@@ -276,13 +278,22 @@ def run_pilot_from_csvs(
     gate_report: dict[str, Any] = {
         "day": day,
         "s1_extractors": ["extractor_a", "extractor_b"],
+        "s2_match_rate_a": match_out.report["match_rate_a"],
         "s2_match_rate_b": match_out.report["match_rate_b"],
+        "s2_cardinality": match_out.report["cardinality"],
         "s2_passed": match_out.report["passes_s2"],
         "s3_verified_pair_count": adj_out.verified_pair_count,
         "s3_passed": adj_out.verified_pair_count >= cfg.min_verified_flows,
         "s4_contract_version": contract.version,
         "s5_split_leakage_checked": True,
         "distrinet_gate_passed": distrinet_gate["passed"] if distrinet_gate else None,
+        "distrinet_row_diff_ratio": distrinet_gate["row_diff_ratio"] if distrinet_gate else None,
+        "distrinet_min_per_feature_agree": (
+            distrinet_gate["min_per_feature_agree"] if distrinet_gate else None
+        ),
+        "distrinet_joint_feature_agree_rate": (
+            distrinet_gate["joint_feature_agree_rate"] if distrinet_gate else None
+        ),
         "test_unbiased_count": sample_out.report["test_unbiased_count"],
         "test_unbiased_passed": bool(test_unbiased_passed),
         "test_delta_exceed_achieved": sample_out.report["test_delta_exceed_achieved"],
