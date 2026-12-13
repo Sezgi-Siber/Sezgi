@@ -133,7 +133,28 @@ def create_split_manifest(
         ):
             uf.union(uid_a, uid_b)
 
-    # Union unmatched A appendix/split fragments with their parent B flow.
+    # Index B intervals by unordered 5-tuple so unmatched A flows within session_gap_s also merge.
+    gap_us = int(round(session_gap_s * 1_000_000))
+    b_intervals_by_key: dict[
+        tuple[tuple[str, int], tuple[str, int], int], list[tuple[int, int, str]]
+    ] = defaultdict(list)
+    for rec_b in df_b[
+        [
+            "flow_uid",
+            "src_ip",
+            "src_port",
+            "dst_ip",
+            "dst_port",
+            "protocol",
+            "start_epoch_us",
+            "end_epoch_us",
+        ]
+    ].to_dict("records"):
+        b_intervals_by_key[_unordered_key(rec_b)].append(
+            (int(rec_b["start_epoch_us"]), int(rec_b["end_epoch_us"]), str(rec_b["flow_uid"]))
+        )
+
+    # Union unmatched A appendix/split fragments with their parent B flow or any B session within session_gap_s.
     orphan_a_rows: list[dict[str, Any]] = []
     if len(unmatched_a):
         for rec in unmatched_a.to_dict("records"):
@@ -141,7 +162,17 @@ def create_split_manifest(
             parent_b = rec.get("parent_flow_uid_b")
             if pd.notna(parent_b) and str(parent_b) in b_group_map:
                 uf.union(uid_a, str(parent_b))
-            else:
+                continue
+
+            a_start = int(rec["start_epoch_us"])
+            a_end = int(rec["end_epoch_us"])
+            merged_with_b = False
+            for b_start, b_end, b_uid in b_intervals_by_key.get(_unordered_key(rec), []):
+                if a_start <= b_end + gap_us and a_end >= b_start - gap_us:
+                    uf.union(uid_a, b_uid)
+                    merged_with_b = True
+                    break
+            if not merged_with_b:
                 orphan_a_rows.append(rec)
 
     # Group any orphan unmatched A flows among themselves by 5-tuple interval so they never leak either.
