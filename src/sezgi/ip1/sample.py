@@ -105,8 +105,9 @@ def build_verification_sample(
     b_splits = manifest_df[manifest_df["extractor"] == "extractor_b"][
         ["flow_uid", "group_id", "split"]
     ]
+    pair_keys = matched_pairs[["pair_id", "flow_uid_a", "flow_uid_b"]]
     pool = (
-        matched_pairs.merge(pair_flags[["pair_id", "has_delta_exceed"]], on="pair_id", how="inner")
+        pair_keys.merge(pair_flags[["pair_id", "has_delta_exceed"]], on="pair_id", how="inner")
         .merge(
             df_b[["flow_uid", "label_multiclass", "protocol"]],
             left_on="flow_uid_b",
