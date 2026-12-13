@@ -65,7 +65,10 @@ COPY --from=builder /opt/cicflowmeter /CICFlowMeter
 COPY entrypoint.sh /CICFlowMeter/entrypoint.sh
 RUN sed -i 's/\r$//' /CICFlowMeter/entrypoint.sh && \
     chmod +x /CICFlowMeter/entrypoint.sh /CICFlowMeter/bin/cfm && \
-    ln -sf /usr/lib/x86_64-linux-gnu/libpcap.so.0.8 /usr/lib/x86_64-linux-gnu/libpcap.so.1 || true
+    ln -sf /usr/lib/x86_64-linux-gnu/libpcap.so.0.8 /usr/lib/x86_64-linux-gnu/libpcap.so && \
+    ln -sf /usr/lib/x86_64-linux-gnu/libpcap.so.0.8 /usr/lib/x86_64-linux-gnu/libpcap.so.1 && \
+    echo /CICFlowMeter/lib/native > /etc/ld.so.conf.d/cicflowmeter.conf && \
+    ldconfig
 
 WORKDIR /CICFlowMeter
 ENTRYPOINT ["/CICFlowMeter/entrypoint.sh"]
