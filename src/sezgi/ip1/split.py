@@ -99,6 +99,7 @@ def create_split_manifest(
     session_gap_s: float = 5.0,
     random_seed: int = 42,
     input_hashes: dict[str, str] | None = None,
+    exclude_from_test_uids: set[str] | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Build a leakage-free group + chronological split manifest across B and A flows."""
     # Step 1: Assign base session groups on B flows.
@@ -229,8 +230,16 @@ def create_split_manifest(
     for earliest_start, root, majority_label, weight, _ in root_info:
         by_label[majority_label].append((earliest_start, root, weight))
 
+    # Identify session groups that contain any pilot-seen flow UID so they are excluded from final test.
+    pilot_seen_roots: set[str] = set()
+    if exclude_from_test_uids:
+        for uid in all_uids:
+            if uid in exclude_from_test_uids:
+                pilot_seen_roots.add(uf.find(uid))
+
     r_train, r_val, _ = split_ratios
     root_to_split: dict[str, str] = {}
+    pilot_relocated = 0
     for label_name, items in by_label.items():
         items.sort(key=lambda item: (item[0], item[1]))
         total_weight = sum(item[2] for item in items)
@@ -243,12 +252,16 @@ def create_split_manifest(
             elif cum < val_cut:
                 split_name = "val"
             else:
-                split_name = "test"
+                if root in pilot_seen_roots:
+                    split_name = "val"
+                    pilot_relocated += 1
+                else:
+                    split_name = "test"
             root_to_split[root] = split_name
             cum += weight
 
     b_uid_set = set(b_uids)
-    manifest_rows: list[dict[str, str]] = []
+    manifest_rows: list[dict[str, Any]] = []
     for uid in all_uids:
         root = uf.find(uid)
         manifest_rows.append(
@@ -257,11 +270,15 @@ def create_split_manifest(
                 "extractor": "extractor_b" if uid in b_uid_set else "extractor_a",
                 "group_id": root_to_gid[root],
                 "split": root_to_split[root],
+                "pilot_seen_session": root in pilot_seen_roots,
             }
         )
 
     manifest_df = pd.DataFrame(manifest_rows)
     verify_no_group_leakage(manifest_df)
+    pilot_in_test = int(((manifest_df["split"] == "test") & manifest_df["pilot_seen_session"]).sum())
+    if pilot_in_test > 0:
+        raise AssertionError(f"Pilot-seen sessions leaked into test split: {pilot_in_test} flows")
 
     b_manifest = manifest_df[manifest_df["extractor"] == "extractor_b"]
     split_counts_b = b_manifest["split"].value_counts().to_dict()
@@ -272,6 +289,9 @@ def create_split_manifest(
         "input_hashes": input_hashes or {},
         "total_groups": len(root_info),
         "multi_label_groups": multi_label_groups,
+        "pilot_seen_groups_total": len(pilot_seen_roots),
+        "pilot_seen_groups_relocated_from_test": pilot_relocated,
+        "pilot_seen_flows_in_test": pilot_in_test,
         "b_flow_counts_by_split": {k: int(v) for k, v in split_counts_b.items()},
     }
     return manifest_df, metadata
