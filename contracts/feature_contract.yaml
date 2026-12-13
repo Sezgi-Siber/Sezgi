@@ -3,12 +3,14 @@
 # Do NOT retune tolerances or epsilons against validation/test data.
 version: "1.0.0"
 
-# Known duplicate raw columns allowed to be dropped explicitly per source_key
-# (e.g., UNB V3 CSV contains a duplicate "Fwd Header Length" parsed as "Fwd Header Length.1")
+# Known duplicate or extra metadata columns allowed to be dropped explicitly per source_key
+# (e.g., UNB V3 duplicate "Fwd Header Length.1"; DistriNet published CSV "id" and "Attempted Category")
 ignored_duplicate_columns:
   extractor_a: []
   extractor_b: []
-  distrinet_csv: []
+  distrinet_csv:
+    - "id"
+    - "Attempted Category"
   unb_csv:
     - "Fwd Header Length.1"
 
