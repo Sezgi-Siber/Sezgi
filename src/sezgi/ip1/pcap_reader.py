@@ -51,7 +51,11 @@ def _open_pcap_reader(handle: Any) -> tuple[Any, int]:
     handle.seek(0)
     if magic == b"\x0a\x0d\x0d\x0a":
         reader = dpkt.pcapng.Reader(handle)
-        return reader, dpkt.pcap.DLT_EN10MB
+        datalink = dpkt.pcap.DLT_EN10MB
+        idbs = getattr(reader, "_idbs", None)
+        if idbs:
+            datalink = int(getattr(idbs[0], "linktype", datalink))
+        return reader, datalink
     reader = dpkt.pcap.Reader(handle)
     return reader, reader.datalink()
 
@@ -130,12 +134,22 @@ def extract_packets_for_windows(
         "total_packets": 0,
         "matched_packets": 0,
         "skipped_non_ipv4": 0,
+        "skipped_fragments": 0,
         "skipped_malformed": 0,
     }
 
     with pcap_path.open("rb") as handle:
         reader, datalink = _open_pcap_reader(handle)
-        for ts, buf in reader:
+        pkt_iter = iter(reader)
+        while True:
+            try:
+                ts, buf = next(pkt_iter)
+            except StopIteration:
+                break
+            except (dpkt.UnpackError, dpkt.NeedData, struct.error, ValueError):
+                stats["skipped_malformed"] += 1
+                break
+
             stats["total_packets"] += 1
             ip_off = _parse_ipv4_offset(buf, datalink)
             if ip_off is None:
@@ -155,6 +169,16 @@ def extract_packets_for_windows(
                 continue
 
             ip_total_len = struct.unpack_from("!H", buf, ip_off + 2)[0]
+            if ip_total_len < ip_hdr_len:
+                stats["skipped_malformed"] += 1
+                continue
+
+            # Non-first IPv4 fragments do not carry an L4 header; skip rather than misparsing payload.
+            frag_offset = struct.unpack_from("!H", buf, ip_off + 6)[0] & 0x1FFF
+            if frag_offset != 0:
+                stats["skipped_fragments"] += 1
+                continue
+
             proto = buf[ip_off + 9]
             src_bytes = buf[ip_off + 12 : ip_off + 16]
             dst_bytes = buf[ip_off + 16 : ip_off + 20]
@@ -185,8 +209,7 @@ def extract_packets_for_windows(
             if not matched_uids:
                 continue
 
-            # Compute exact L4 header and payload lengths (bounded by actual captured IP payload).
-            effective_ip_len = min(ip_total_len, len(buf) - ip_off) if ip_total_len >= ip_hdr_len else (len(buf) - ip_off)
+            effective_ip_len = min(ip_total_len, len(buf) - ip_off)
             if proto == 6:
                 data_off_byte = buf[l4_off + 12]
                 l4_hdr_len = (data_off_byte >> 4) * 4
