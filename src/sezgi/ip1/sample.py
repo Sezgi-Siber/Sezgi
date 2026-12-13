@@ -192,7 +192,8 @@ def build_verification_sample(
             selected_parts.append(tv_enriched)
             selected_ids.update(tv_enriched["pair_id"].astype(str))
 
-        # Final fallback if train+val alone had fewer pairs than min_total: draw unbiased from remaining test.
+        # Final fallback if train+val alone had fewer pairs than min_total:
+        # never tag post-enrichment depleted test rows as 'unbiased'.
         still_total = max(0, min_total - len(selected_ids))
         if still_total > 0:
             rem_any = pool[~pool["pair_id"].astype(str).isin(selected_ids)]
@@ -204,7 +205,9 @@ def build_verification_sample(
                 rare_threshold=0,
             )
             if len(extra) > 0:
-                extra["sample_kind"] = "unbiased"
+                extra["sample_kind"] = np.where(
+                    extra["split"] == "test", "error_enriched", "unbiased"
+                )
                 selected_parts.append(extra)
                 selected_ids.update(extra["pair_id"].astype(str))
 
