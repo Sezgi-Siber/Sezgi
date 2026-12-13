@@ -133,9 +133,10 @@ def _series_agrees_within_tolerance(
     both_neg_inf = np.isneginf(a) & np.isneginf(b)
     both_finite = np.isfinite(a) & np.isfinite(b)
 
-    diff = np.abs(a - b)
-    scale = np.maximum(np.abs(a), np.abs(b))
-    tol = np.maximum(spec.tolerance_abs, spec.tolerance_rel * scale)
+    with np.errstate(invalid="ignore"):
+        diff = np.abs(a - b)
+        scale = np.maximum(np.abs(a), np.abs(b))
+        tol = np.maximum(spec.tolerance_abs, spec.tolerance_rel * scale)
     finite_ok = both_finite & (diff <= tol)
 
     if spec.sentinel_values:
@@ -182,6 +183,56 @@ def _align_frames_by_five_tuple(left: pd.DataFrame, right: pd.DataFrame) -> pd.D
     return left_w.merge(right_w, on=key_cols + ["_seq"], suffixes=("_left", "_right"))
 
 
+def _analyze_unmatched_alignment(
+    left: pd.DataFrame,
+    right: pd.DataFrame,
+    left_label: str = "b",
+    right_label: str = "distrinet",
+) -> dict[str, object]:
+    """Classify unmatched rows during 5-tuple+sequence alignment by absence vs multiplicity excess."""
+    key_cols = ["src_ip", "src_port", "dst_ip", "dst_port", "protocol"]
+    left_counts = left.groupby(key_cols, sort=False).size()
+    right_counts = right.groupby(key_cols, sort=False).size()
+    all_keys = left_counts.index.union(right_counts.index)
+    lc = left_counts.reindex(all_keys, fill_value=0)
+    rc = right_counts.reindex(all_keys, fill_value=0)
+
+    left_excess = (lc - rc).clip(lower=0)
+    right_excess = (rc - lc).clip(lower=0)
+
+    left_absent = int(left_excess[rc == 0].sum())
+    left_mult = int(left_excess[rc > 0].sum())
+    right_absent = int(right_excess[lc == 0].sum())
+    right_mult = int(right_excess[lc > 0].sum())
+
+    protos = all_keys.get_level_values("protocol")
+    left_by_proto = {
+        str(int(proto)): int(cnt)
+        for proto, cnt in left_excess.groupby(protos).sum().items()
+        if int(cnt) > 0
+    }
+    right_by_proto = {
+        str(int(proto)): int(cnt)
+        for proto, cnt in right_excess.groupby(protos).sum().items()
+        if int(cnt) > 0
+    }
+
+    return {
+        f"unmatched_{left_label}_count": left_absent + left_mult,
+        f"unmatched_{right_label}_count": right_absent + right_mult,
+        f"unmatched_{left_label}_reasons": {
+            f"five_tuple_absent_in_{right_label}": left_absent,
+            "excess_multiplicity_same_five_tuple": left_mult,
+        },
+        f"unmatched_{right_label}_reasons": {
+            f"five_tuple_absent_in_{left_label}": right_absent,
+            "excess_multiplicity_same_five_tuple": right_mult,
+        },
+        f"unmatched_{left_label}_by_protocol": left_by_proto,
+        f"unmatched_{right_label}_by_protocol": right_by_proto,
+    }
+
+
 def check_distrinet_consistency(
     b_df: pd.DataFrame,
     distrinet_df: pd.DataFrame,
@@ -201,6 +252,21 @@ def check_distrinet_consistency(
     ]
     merged = _align_frames_by_five_tuple(b_df, distrinet_df)
     spec_map = contract.by_name()
+    unmatched_analysis = _analyze_unmatched_alignment(b_df, distrinet_df)
+
+    nonfinite_totals = {
+        "nan_b": 0,
+        "nan_distrinet": 0,
+        "both_nan": 0,
+        "pos_inf_b": 0,
+        "pos_inf_distrinet": 0,
+        "both_pos_inf": 0,
+        "neg_inf_b": 0,
+        "neg_inf_distrinet": 0,
+        "both_neg_inf": 0,
+        "nonfinite_mismatch_count": 0,
+    }
+    per_feature_nonfinite: dict[str, dict[str, int]] = {}
 
     if len(merged) == 0:
         feature_agree_rate = 0.0
@@ -209,16 +275,52 @@ def check_distrinet_consistency(
         all_agree = np.ones(len(merged), dtype=bool)
         per_feature_agree: dict[str, float] = {}
         for feat in target_features:
-            agree = _series_agrees_within_tolerance(
-                merged[f"{feat}_left"],
-                merged[f"{feat}_right"],
-                spec_map[feat],
-            )
+            left_s = merged[f"{feat}_left"]
+            right_s = merged[f"{feat}_right"]
+            agree = _series_agrees_within_tolerance(left_s, right_s, spec_map[feat])
             per_feature_agree[feat] = float(np.mean(agree))
             all_agree &= agree
+
+            a_arr = left_s.to_numpy(dtype=np.float64, copy=False)
+            b_arr = right_s.to_numpy(dtype=np.float64, copy=False)
+            nan_a = np.isnan(a_arr)
+            nan_b = np.isnan(b_arr)
+            pinf_a = np.isposinf(a_arr)
+            pinf_b = np.isposinf(b_arr)
+            ninf_a = np.isneginf(a_arr)
+            ninf_b = np.isneginf(b_arr)
+            nf_a = nan_a | pinf_a | ninf_a
+            nf_b = nan_b | pinf_b | ninf_b
+            nf_mismatch = int(np.sum((nf_a | nf_b) & (~agree)))
+            if bool(np.any(nf_a | nf_b)):
+                entry = {
+                    "nan_b": int(np.sum(nan_a)),
+                    "nan_distrinet": int(np.sum(nan_b)),
+                    "both_nan": int(np.sum(nan_a & nan_b)),
+                    "pos_inf_b": int(np.sum(pinf_a)),
+                    "pos_inf_distrinet": int(np.sum(pinf_b)),
+                    "both_pos_inf": int(np.sum(pinf_a & pinf_b)),
+                    "neg_inf_b": int(np.sum(ninf_a)),
+                    "neg_inf_distrinet": int(np.sum(ninf_b)),
+                    "both_neg_inf": int(np.sum(ninf_a & ninf_b)),
+                    "nonfinite_mismatch_count": nf_mismatch,
+                }
+                per_feature_nonfinite[feat] = entry
+                for k, v in entry.items():
+                    nonfinite_totals[k] += v
         feature_agree_rate = float(np.mean(all_agree))
 
-    passed = (row_diff_ratio <= max_row_diff) and (feature_agree_rate >= min_feature_agree)
+    if per_feature_agree:
+        min_per_feature_name, min_per_feature_agree = min(
+            per_feature_agree.items(), key=lambda item: item[1]
+        )
+    else:
+        min_per_feature_name, min_per_feature_agree = "", 0.0
+
+    # Condition 6: Row diff <= max_row_diff AND every canonical feature >= min_feature_agree;
+    # joint agreement across all canonical features is explicitly reported alongside.
+    all_features_ge_threshold = bool(min_per_feature_agree >= min_feature_agree)
+    passed = (row_diff_ratio <= max_row_diff) and all_features_ge_threshold
     return {
         "blocking": True,
         "passed": bool(passed),
@@ -227,9 +329,19 @@ def check_distrinet_consistency(
         "row_diff_ratio": float(row_diff_ratio),
         "max_row_diff_threshold": max_row_diff,
         "aligned_rows": int(len(merged)),
+        "min_per_feature_agree": float(min_per_feature_agree),
+        "min_per_feature_name": min_per_feature_name,
+        "all_canonical_features_ge_threshold": all_features_ge_threshold,
+        "joint_feature_agree_rate": float(feature_agree_rate),
+        "joint_ge_threshold": bool(feature_agree_rate >= min_feature_agree),
         "feature_agree_rate": float(feature_agree_rate),
         "min_feature_agree_threshold": min_feature_agree,
         "per_feature_agree": per_feature_agree,
+        "unmatched_analysis": unmatched_analysis,
+        "nonfinite_summary": {
+            **nonfinite_totals,
+            "per_feature_nonfinite": per_feature_nonfinite,
+        },
     }
 
 
