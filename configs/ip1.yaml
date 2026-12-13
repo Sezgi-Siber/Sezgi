@@ -20,6 +20,9 @@ min_match_rate: 0.90
 min_verified_flows: 1000
 test_unbiased_min: 300
 test_delta_exceed_target: 100
+# Fixed 5% pre-verification attrition buffer so self-check exclusions (e.g. fragmented/corrupted 5-tuples)
+# do not push verified counts below the S3 (>=1000) or test unbiased (>=300) floors.
+sample_oversample_ratio: 0.05
 appendix_sample_max: 50
 distrinet_max_row_diff: 0.01
 distrinet_min_feature_agree: 0.99
