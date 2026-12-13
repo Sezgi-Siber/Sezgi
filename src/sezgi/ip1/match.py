@@ -181,19 +181,20 @@ def match_flows(
         )
         b_by_unordered[ukey].append(rec_b)
 
-    a_unordered_keys: set[UnorderedKey] = {
-        _unordered_key(
+    a_by_unordered: dict[UnorderedKey, list[dict[str, Any]]] = defaultdict(list)
+    for rec_a in a_records:
+        ukey = _unordered_key(
             rec_a["src_ip"],
             int(rec_a["src_port"]),
             rec_a["dst_ip"],
             int(rec_a["dst_port"]),
             int(rec_a["protocol"]),
         )
-        for rec_a in a_records
-    }
+        a_by_unordered[ukey].append(rec_a)
 
     unmatched_a_rows: list[dict[str, Any]] = []
     reason_counts_a: Counter[str] = Counter()
+    linked_a_per_b: Counter[str] = Counter()
     for a_idx in sorted(available_a):
         rec_a = a_records[a_idx]
         ukey = _unordered_key(
@@ -230,6 +231,8 @@ def match_flows(
             if parent_uid_b is None:
                 reason = "time_out_of_window"
 
+        if parent_uid_b is not None:
+            linked_a_per_b[parent_uid_b] += 1
         reason_counts_a[reason] += 1
         unmatched_a_rows.append(
             {
@@ -241,6 +244,7 @@ def match_flows(
 
     unmatched_b_rows: list[dict[str, Any]] = []
     reason_counts_b: Counter[str] = Counter()
+    linked_b_per_a: Counter[str] = Counter()
     for b_idx in sorted(available_b):
         rec_b = b_records[b_idx]
         ukey = _unordered_key(
@@ -250,22 +254,73 @@ def match_flows(
             int(rec_b["dst_port"]),
             int(rec_b["protocol"]),
         )
-        reason = "time_out_of_window" if ukey in a_unordered_keys else "no_candidate"
+        a_list = a_by_unordered.get(ukey, [])
+        b_start = int(rec_b["start_epoch_us"])
+        b_end = int(rec_b["end_epoch_us"])
+        reason = "no_candidate"
+        parent_uid_a: str | None = None
+        if a_list:
+            for rec_a in a_list:
+                a_start = int(rec_a["start_epoch_us"])
+                a_end = int(rec_a["end_epoch_us"])
+                if a_start <= b_start <= a_end + window_us and b_end <= a_end + window_us:
+                    reason = "split_flow"
+                    parent_uid_a = str(rec_a["flow_uid"])
+                    break
+            if parent_uid_a is None:
+                for rec_a in a_list:
+                    a_start = int(rec_a["start_epoch_us"])
+                    a_end = int(rec_a["end_epoch_us"])
+                    if b_start <= a_end and b_end >= a_start:
+                        reason = "split_flow"
+                        parent_uid_a = str(rec_a["flow_uid"])
+                        break
+            if parent_uid_a is None:
+                reason = "time_out_of_window"
+        if parent_uid_a is not None:
+            linked_b_per_a[parent_uid_a] += 1
         reason_counts_b[reason] += 1
-        unmatched_b_rows.append({**rec_b, "unmatched_reason": reason})
+        unmatched_b_rows.append(
+            {**rec_b, "unmatched_reason": reason, "parent_flow_uid_a": parent_uid_a}
+        )
 
     unmatched_a = pd.DataFrame(
         unmatched_a_rows, columns=cols + ["unmatched_reason", "parent_flow_uid_b"]
     )
-    unmatched_b = pd.DataFrame(unmatched_b_rows, columns=cols + ["unmatched_reason"])
+    unmatched_b = pd.DataFrame(
+        unmatched_b_rows, columns=cols + ["unmatched_reason", "parent_flow_uid_a"]
+    )
 
+    # Cardinality breakdown across matched pairs and interval-linked split fragments (Condition 10).
+    one_to_one = 0
+    one_b_to_many_a = 0
+    many_b_to_one_a = 0
+    many_to_many = 0
+    for row in pair_rows:
+        has_extra_a = linked_a_per_b.get(str(row["flow_uid_b"]), 0) > 0
+        has_extra_b = linked_b_per_a.get(str(row["flow_uid_a"]), 0) > 0
+        if has_extra_a and has_extra_b:
+            many_to_many += 1
+        elif has_extra_a:
+            one_b_to_many_a += 1
+        elif has_extra_b:
+            many_b_to_one_a += 1
+        else:
+            one_to_one += 1
+
+    unmatched_a_linked = sum(1 for r in unmatched_a_rows if r["parent_flow_uid_b"] is not None)
+    unmatched_b_linked = sum(1 for r in unmatched_b_rows if r["parent_flow_uid_a"] is not None)
+
+    total_a = len(a_records)
     total_b = len(b_records)
+    match_rate_a = (len(all_matches) / total_a) if total_a > 0 else 0.0
     match_rate_b = (len(all_matches) / total_b) if total_b > 0 else 0.0
     report: dict[str, Any] = {
-        "total_a": len(a_records),
+        "total_a": total_a,
         "total_b": total_b,
         "matched_pairs": len(all_matches),
         "direction_flip_count": len(matches_rev),
+        "match_rate_a": float(match_rate_a),
         "match_rate_b": float(match_rate_b),
         "min_match_rate_threshold": min_match_rate,
         "passes_s2": bool(match_rate_b >= min_match_rate),
@@ -273,6 +328,16 @@ def match_flows(
         "unmatched_b_count": len(unmatched_b_rows),
         "unmatched_a_reasons": dict(reason_counts_a),
         "unmatched_b_reasons": dict(reason_counts_b),
+        "cardinality": {
+            "one_to_one": one_to_one,
+            "one_b_to_many_a": one_b_to_many_a,
+            "many_b_to_one_a": many_b_to_one_a,
+            "many_to_many": many_to_many,
+            "unmatched_a_linked_fragments": unmatched_a_linked,
+            "unmatched_b_linked_fragments": unmatched_b_linked,
+            "unmatched_a_only": len(unmatched_a_rows) - unmatched_a_linked,
+            "unmatched_b_only": len(unmatched_b_rows) - unmatched_b_linked,
+        },
     }
     return MatchOutput(
         matched_pairs=matched_pairs,
