@@ -14,7 +14,7 @@ from sezgi.ip1.adjudicate import run_adjudication
 from sezgi.ip1.config import IP1Config, load_ip1_config
 from sezgi.ip1.contract import load_contract, map_and_validate_frame
 from sezgi.ip1.dataset import assemble_b_centric_dataset
-from sezgi.ip1.delta import compute_deltas
+from sezgi.ip1.delta import write_deltas_parquet
 from sezgi.ip1.extract import (
     check_distrinet_consistency,
     collect_docker_provenance,
@@ -27,7 +27,16 @@ from sezgi.ip1.match import match_flows
 from sezgi.ip1.pcap_reader import extract_packets_for_windows
 from sezgi.ip1.reference_features import recompute_flow_features
 from sezgi.ip1.sample import build_verification_sample
-from sezgi.ip1.split import create_split_manifest, save_split_manifest
+from sezgi.ip1.split import create_split_manifest, save_split_manifest, verify_no_group_leakage
+
+
+def _read_csv_resilient(path: Path) -> pd.DataFrame:
+    """Read CSV with UTF-8 fallback to latin1 (UNB Thursday en-dash) and drop all-NaN blank rows."""
+    try:
+        df = pd.read_csv(path, low_memory=False, encoding="utf-8")
+    except UnicodeDecodeError:
+        df = pd.read_csv(path, low_memory=False, encoding="latin1")
+    return df.dropna(how="all").reset_index(drop=True)
 
 
 def _assign_flow_uids(df: pd.DataFrame, prefix: str) -> pd.DataFrame:
@@ -62,15 +71,15 @@ def run_pilot_from_csvs(
     rep_dir.mkdir(parents=True, exist_ok=True)
     spl_dir.mkdir(parents=True, exist_ok=True)
 
-    raw_a = pd.read_csv(csv_a_path, low_memory=False)
-    raw_b = pd.read_csv(csv_b_path, low_memory=False)
+    raw_a = _read_csv_resilient(csv_a_path)
+    raw_b = _read_csv_resilient(csv_b_path)
     df_a = _assign_flow_uids(map_and_validate_frame(raw_a, contract, source_key="extractor_a"), f"{day}_a")
     df_b = _assign_flow_uids(map_and_validate_frame(raw_b, contract, source_key="extractor_b"), f"{day}_b")
 
     # Blocking Gate 1: B vs DistriNet published CSV (if provided).
     distrinet_gate: dict[str, Any] | None = None
     if distrinet_csv_path is not None:
-        raw_d = pd.read_csv(distrinet_csv_path, low_memory=False)
+        raw_d = _read_csv_resilient(distrinet_csv_path)
         df_d = map_and_validate_frame(raw_d, contract, source_key="distrinet_csv")
         distrinet_gate = check_distrinet_consistency(
             df_b,
@@ -91,7 +100,7 @@ def run_pilot_from_csvs(
     if unb_csv_path is not None:
         ts_audit = audit_csv_timestamps(unb_csv_path)
         _write_json(rep_dir / f"{day}_unb_timestamp_audit.json", ts_audit)
-        raw_u = pd.read_csv(unb_csv_path, low_memory=False)
+        raw_u = _read_csv_resilient(unb_csv_path)
         df_u = map_and_validate_frame(raw_u, contract, source_key="unb_csv")
         unb_report = report_unb_comparison(df_a, df_u, contract)
         _write_json(rep_dir / f"{day}_unb_comparison.json", unb_report)
@@ -111,10 +120,15 @@ def run_pilot_from_csvs(
     match_out.unmatched_a.to_parquet(out_dir / "unmatched_a.parquet", index=False)
     match_out.unmatched_b.to_parquet(out_dir / "unmatched_b.parquet", index=False)
 
-    # Step 5: Equation (1) delta_j calculation.
-    delta_out = compute_deltas(match_out.matched_pairs, df_a, df_b, contract)
-    delta_out.deltas_long.to_parquet(out_dir / "deltas.parquet", index=False)
-    delta_out.feature_summary.to_csv(rep_dir / f"{day}_delta_feature_summary.csv", index=False)
+    # Step 5: Streaming Equation (1) delta_j calculation directly to Parquet (bounded RAM).
+    pair_flags, delta_summary = write_deltas_parquet(
+        match_out.matched_pairs,
+        df_a,
+        df_b,
+        contract,
+        parquet_path=out_dir / "deltas.parquet",
+    )
+    delta_summary.to_csv(rep_dir / f"{day}_delta_feature_summary.csv", index=False)
 
     # Step 6: Leakage-free session grouping & 60/20/20 temporal split (BEFORE sampling).
     input_hashes = {
@@ -131,6 +145,7 @@ def run_pilot_from_csvs(
         random_seed=cfg.random_seed,
         input_hashes=input_hashes,
     )
+    verify_no_group_leakage(manifest_df)
     save_split_manifest(
         manifest_df,
         split_meta,
@@ -141,7 +156,7 @@ def run_pilot_from_csvs(
     # Step 7a: Separated unbiased & error-enriched stratified sampling.
     sample_out = build_verification_sample(
         matched_pairs=match_out.matched_pairs,
-        pair_flags=delta_out.pair_flags,
+        pair_flags=pair_flags,
         manifest_df=manifest_df,
         df_b=df_b,
         unmatched_a=match_out.unmatched_a,
@@ -153,7 +168,7 @@ def run_pilot_from_csvs(
     )
     _write_json(rep_dir / f"{day}_sampling_report.json", sample_out.report)
 
-    # Step 7b: Single-pass dpkt PCAP verification on each extractor's own boundaries.
+    # Step 7b: Single-pass dpkt PCAP verification on each extractor's own boundaries + sampled appendixes.
     win_cols = [
         "flow_uid",
         "src_ip",
@@ -166,9 +181,15 @@ def run_pilot_from_csvs(
     ]
     sampled_a_uids = set(sample_out.sampled_pairs["flow_uid_a"].astype(str))
     sampled_b_uids = set(sample_out.sampled_pairs["flow_uid_b"].astype(str))
+    sampled_app_uids = (
+        set(sample_out.sampled_appendixes["flow_uid"].astype(str))
+        if len(sample_out.sampled_appendixes)
+        else set()
+    )
     windows_a = df_a[df_a["flow_uid"].isin(sampled_a_uids)][win_cols]
     windows_b = df_b[df_b["flow_uid"].isin(sampled_b_uids)][win_cols]
-    all_windows = pd.concat([windows_a, windows_b], ignore_index=True)
+    windows_app = df_a[df_a["flow_uid"].isin(sampled_app_uids)][win_cols]
+    all_windows = pd.concat([windows_a, windows_b, windows_app], ignore_index=True)
 
     pkts_by_flow, pcap_stats = extract_packets_for_windows(pcap_path, all_windows)
 
@@ -193,6 +214,37 @@ def run_pilot_from_csvs(
         for rec in windows_b.to_dict("records")
     }
 
+    appendix_audit_rows: list[dict[str, Any]] = []
+    for rec in windows_app.to_dict("records"):
+        uid = str(rec["flow_uid"])
+        res_app = recompute_flow_features(
+            pkts_by_flow[uid],
+            rec,
+            contract,
+            flow_timeout_s=cfg.flow_timeout_s,
+            activity_timeout_s=cfg.activity_timeout_s,
+        )
+        appendix_audit_rows.append(
+            {
+                "flow_uid": uid,
+                "self_check_passed": bool(res_app["self_check_passed"]),
+                "packet_count_ref": int(res_app["packet_count_ref"]),
+                "boundary_ok": bool(res_app["boundary_ok"]),
+                "boundary_violation_type": res_app["boundary_violation_type"],
+            }
+        )
+    appendix_audit_df = pd.DataFrame(
+        appendix_audit_rows,
+        columns=[
+            "flow_uid",
+            "self_check_passed",
+            "packet_count_ref",
+            "boundary_ok",
+            "boundary_violation_type",
+        ],
+    )
+    appendix_audit_df.to_parquet(out_dir / "unmatched_a_appendix_audit.parquet", index=False)
+
     adj_out = run_adjudication(
         sampled_pairs=sample_out.sampled_pairs,
         df_a=df_a,
@@ -210,7 +262,7 @@ def run_pilot_from_csvs(
         df_b=df_b,
         df_a=df_a,
         matched_pairs=match_out.matched_pairs,
-        pair_flags=delta_out.pair_flags,
+        pair_flags=pair_flags,
         manifest_df=manifest_df,
         sampled_pairs=sample_out.sampled_pairs,
         pair_verification_summary=adj_out.pair_verification_summary,
@@ -220,6 +272,7 @@ def run_pilot_from_csvs(
     matched_a_ds.to_parquet(out_dir / "matched_a_features.parquet", index=False)
     e2_ds.to_parquet(out_dir / "unmatched_a_e2.parquet", index=False)
 
+    test_unbiased_passed = sample_out.report["test_unbiased_count"] >= cfg.test_unbiased_min
     gate_report: dict[str, Any] = {
         "day": day,
         "s1_extractors": ["extractor_a", "extractor_b"],
@@ -231,8 +284,10 @@ def run_pilot_from_csvs(
         "s5_split_leakage_checked": True,
         "distrinet_gate_passed": distrinet_gate["passed"] if distrinet_gate else None,
         "test_unbiased_count": sample_out.report["test_unbiased_count"],
+        "test_unbiased_passed": bool(test_unbiased_passed),
         "test_delta_exceed_achieved": sample_out.report["test_delta_exceed_achieved"],
         "test_delta_exceed_shortfall": sample_out.report["test_delta_exceed_shortfall"],
+        "sampled_appendix_audited": int(len(appendix_audit_df)),
         "features_needing_review": adj_out.features_needing_review,
         "pcap_scan_stats": pcap_stats,
         "verification_status_counts": {
@@ -241,6 +296,7 @@ def run_pilot_from_csvs(
         "all_pilot_gates_passed": bool(
             match_out.report["passes_s2"]
             and adj_out.verified_pair_count >= cfg.min_verified_flows
+            and test_unbiased_passed
             and (distrinet_gate["passed"] if distrinet_gate is not None else True)
         ),
     }
