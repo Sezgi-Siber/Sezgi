@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -155,15 +156,17 @@ def run_pilot_from_csvs(
         meta_json_path=rep_dir / f"{day}_split_metadata.json",
     )
 
-    # Step 7a: Separated unbiased & error-enriched stratified sampling.
+    # Step 7a: Separated unbiased & error-enriched stratified sampling with fixed pre-verification buffer.
+    sample_min_total = math.ceil(cfg.min_verified_flows * (1.0 + cfg.sample_oversample_ratio))
+    sample_test_unbiased = math.ceil(cfg.test_unbiased_min * (1.0 + cfg.sample_oversample_ratio))
     sample_out = build_verification_sample(
         matched_pairs=match_out.matched_pairs,
         pair_flags=pair_flags,
         manifest_df=manifest_df,
         df_b=df_b,
         unmatched_a=match_out.unmatched_a,
-        min_total=cfg.min_verified_flows,
-        test_unbiased_min=cfg.test_unbiased_min,
+        min_total=sample_min_total,
+        test_unbiased_min=sample_test_unbiased,
         test_delta_exceed_target=cfg.test_delta_exceed_target,
         appendix_sample_max=cfg.appendix_sample_max,
         random_seed=cfg.random_seed,
@@ -274,7 +277,11 @@ def run_pilot_from_csvs(
     matched_a_ds.to_parquet(out_dir / "matched_a_features.parquet", index=False)
     e2_ds.to_parquet(out_dir / "unmatched_a_e2.parquet", index=False)
 
-    test_unbiased_passed = sample_out.report["test_unbiased_count"] >= cfg.test_unbiased_min
+    test_unbiased_verified_count = int(
+        ((b_ds["split"] == "test") & (b_ds["sample_kind"] == "unbiased") & b_ds["s3_verified"]).sum()
+    )
+    self_check_failed_count = int((~adj_out.pair_verification_summary["s3_verified"]).sum())
+    test_unbiased_passed = test_unbiased_verified_count >= cfg.test_unbiased_min
     gate_report: dict[str, Any] = {
         "day": day,
         "s1_extractors": ["extractor_a", "extractor_b"],
@@ -282,6 +289,8 @@ def run_pilot_from_csvs(
         "s2_match_rate_b": match_out.report["match_rate_b"],
         "s2_cardinality": match_out.report["cardinality"],
         "s2_passed": match_out.report["passes_s2"],
+        "s3_sampled_pair_count": int(len(sample_out.sampled_pairs)),
+        "s3_self_check_failed_count": self_check_failed_count,
         "s3_verified_pair_count": adj_out.verified_pair_count,
         "s3_passed": adj_out.verified_pair_count >= cfg.min_verified_flows,
         "s4_contract_version": contract.version,
@@ -294,7 +303,8 @@ def run_pilot_from_csvs(
         "distrinet_joint_feature_agree_rate": (
             distrinet_gate["joint_feature_agree_rate"] if distrinet_gate else None
         ),
-        "test_unbiased_count": sample_out.report["test_unbiased_count"],
+        "test_unbiased_sampled_count": sample_out.report["test_unbiased_count"],
+        "test_unbiased_count": test_unbiased_verified_count,
         "test_unbiased_passed": bool(test_unbiased_passed),
         "test_delta_exceed_achieved": sample_out.report["test_delta_exceed_achieved"],
         "test_delta_exceed_shortfall": sample_out.report["test_delta_exceed_shortfall"],
