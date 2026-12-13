@@ -134,3 +134,31 @@ def test_distrinet_consistency_aligns_reused_five_tuple_without_start_epoch_us_o
     )
     assert res["passed"] is True
     assert res["feature_agree_rate"] == 1.0
+
+
+def test_distrinet_consistency_reports_per_feature_min_unmatched_and_nonfinite() -> None:
+    contract = load_contract(Path("contracts/feature_contract.yaml"))
+    b_df = _base_frame(100)
+    d_df = _base_frame(100).iloc[:-1].copy()
+    # Add an extra 5-tuple row present only in DistriNet and non-finite values on aligned rows.
+    b_df.loc[0, "flow_duration"] = float("inf")
+    d_df.loc[0, "flow_duration"] = float("inf")
+    b_df.loc[1, "tot_fwd_pkts"] = float("nan")
+    d_df.loc[1, "tot_fwd_pkts"] = float("nan")
+
+    res = check_distrinet_consistency(
+        b_df,
+        d_df,
+        contract,
+        max_row_diff=0.01,
+        min_feature_agree=0.99,
+        features=["flow_duration", "tot_fwd_pkts"],
+    )
+    assert res["passed"] is True
+    assert res["min_per_feature_agree"] == 1.0
+    assert res["joint_feature_agree_rate"] == 1.0
+    assert res["unmatched_analysis"]["unmatched_b_count"] == 1
+    assert res["unmatched_analysis"]["unmatched_b_reasons"]["five_tuple_absent_in_distrinet"] == 1
+    assert res["nonfinite_summary"]["both_pos_inf"] == 1
+    assert res["nonfinite_summary"]["both_nan"] == 1
+    assert res["nonfinite_summary"]["nonfinite_mismatch_count"] == 0
