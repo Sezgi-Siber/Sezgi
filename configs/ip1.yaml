@@ -1,0 +1,48 @@
+# Pinned a priori configuration for IP1 (Paired Multi-Extractor Reference)
+# Values follow 2209A_SON_YUKLENECEK.pdf and approved IP1 design spec.
+# Do NOT tune tolerances, windows, or split ratios against validation/test data.
+
+pilot_day: wednesday
+flow_timeout_s: 120
+activity_timeout_s: 5
+match_window_s: 1.0
+session_gap_s: 5.0
+
+split_ratios:
+  - 0.60
+  - 0.20
+  - 0.20
+
+random_seed: 42
+
+# Blocking gates & S2/S3 targets
+min_match_rate: 0.90
+min_verified_flows: 1000
+test_unbiased_min: 300
+test_delta_exceed_target: 100
+appendix_sample_max: 50
+distrinet_max_row_diff: 0.01
+distrinet_min_feature_agree: 0.99
+needs_review_threshold: 0.05
+
+# Paths relative to repository root
+contract_path: contracts/feature_contract.yaml
+attack_schedule_path: configs/cicids2017_attack_windows.yaml
+manifest_path: data/manifest.yaml
+data_root: data
+reports_dir: reports/ip1
+
+# Extractor Docker image specifications (commit SHAs locked in Task 4)
+extractors:
+  extractor_a:
+    name: extractor_a
+    role: original
+    repo_url: https://github.com/ahlashkari/CICFlowMeter.git
+    commit_sha: PENDING_LOCK_IN_TASK_4
+    image_tag: sezgi-cfm-a:pinned
+  extractor_b:
+    name: extractor_b
+    role: fixed_engelen_2021
+    repo_url: https://github.com/GintsEngelen/CICFlowMeter.git
+    commit_sha: PENDING_LOCK_IN_TASK_4
+    image_tag: sezgi-cfm-b:pinned
