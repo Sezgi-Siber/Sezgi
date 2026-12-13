@@ -105,7 +105,7 @@ def test_b_centric_dataset_distinguishes_verified_clean_from_unverified_b() -> N
                 "s3_verified": True,
                 "a_has_error": False,
                 "b_has_error": True,
-                "has_needs_review": False,
+                "has_needs_review": True,  # Review Issue #2: b_has_error MUST NOT be masked by needs_review
                 "boundary_ok_b": True,
                 "boundary_violation_type_b": None,
             },
@@ -153,7 +153,7 @@ def test_cli_help_and_subcommands_registered() -> None:
     assert args_extract.command == "extract"
 
 
-def test_end_to_end_pilot_pipeline_on_synthetic_pcap_and_csvs(tmp_path: pd.Timestamp) -> None:
+def test_end_to_end_pilot_pipeline_on_synthetic_pcap_and_csvs(tmp_path: object) -> None:
     import socket
     from datetime import datetime
     from pathlib import Path
@@ -241,7 +241,7 @@ def test_end_to_end_pilot_pipeline_on_synthetic_pcap_and_csvs(tmp_path: pd.Times
                         row[col] = 0.0
                 return row
 
-            # Inject a discrepancy on extractor_a for all flows so delta_exceed triggers
+            # Inject a discrepancy on extractor_a for flow 4 so delta_exceed triggers
             rows_a.append(_make_row("extractor_a", fwd_pkts_override=2.0 if i == 4 else 1.0))
             rows_b.append(_make_row("extractor_b"))
 
@@ -262,10 +262,27 @@ def test_end_to_end_pilot_pipeline_on_synthetic_pcap_and_csvs(tmp_path: pd.Times
     )
     assert gate["s2_passed"] is True
     assert gate["s3_passed"] is True
+    assert gate["test_unbiased_passed"] is True
     assert gate["s5_split_leakage_checked"] is True
     assert (root / "processed" / "b_centric_dataset.parquet").exists()
     assert (root / "processed" / "matched_a_features.parquet").exists()
     assert (root / "processed" / "unmatched_a_e2.parquet").exists()
+    assert (root / "processed" / "unmatched_a_appendix_audit.parquet").exists()
     assert (root / "processed" / "verified_errors.parquet").exists()
     assert (root / "splits" / "pilot_wednesday_split_manifest.csv.gz").exists()
     assert (root / "reports" / "wednesday_pilot_gate_report.json").exists()
+
+    # Review Issue #8: requiring more test_unbiased_min than available MUST fail all_pilot_gates_passed
+    cfg_strict = cfg.model_copy(update={"test_unbiased_min": 50})
+    gate_fail = run_pilot_from_csvs(
+        cfg=cfg_strict,
+        day="wednesday",
+        pcap_path=pcap_path,
+        csv_a_path=csv_a,
+        csv_b_path=csv_b,
+        output_processed_dir=root / "processed_strict",
+        reports_dir=root / "reports_strict",
+        splits_dir=root / "splits_strict",
+    )
+    assert gate_fail["test_unbiased_passed"] is False
+    assert gate_fail["all_pilot_gates_passed"] is False
