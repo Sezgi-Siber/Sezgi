@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.11 (`sezgi` Conda env), pandas, pyarrow, numpy, dpkt, pydantic v2, PyYAML, pytest, Docker (`linux/amd64`, JDK 8 + Gradle/Maven + jnetpcap).
 
-**Spec:** [2026-12-13-ip1-paired-reference-design.md](file:///c:/Users/MSI-KATANA/Desktop/SEZGİ/docs/superpowers/specs/2026-12-13-ip1-paired-reference-design.md)
+**Spec:** [2026-12-13-ip1-paired-reference-design.md](../specs/2026-12-13-ip1-paired-reference-design.md)
 
 ## Global Constraints
 
