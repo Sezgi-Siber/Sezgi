@@ -1,0 +1,31 @@
+{
+  "total_a": 692703,
+  "total_b": 496779,
+  "matched_pairs": 480416,
+  "direction_flip_count": 581,
+  "match_rate_a": 0.6935382119032255,
+  "match_rate_b": 0.9670618121941548,
+  "min_match_rate_threshold": 0.9,
+  "passes_s2": true,
+  "unmatched_a_count": 212287,
+  "unmatched_b_count": 16363,
+  "unmatched_a_reasons": {
+    "tcp_appendix": 140150,
+    "split_flow": 72137
+  },
+  "unmatched_b_reasons": {
+    "split_flow": 16300,
+    "time_out_of_window": 62,
+    "no_candidate": 1
+  },
+  "cardinality": {
+    "one_to_one": 308809,
+    "one_b_to_many_a": 163418,
+    "many_b_to_one_a": 8116,
+    "many_to_many": 73,
+    "unmatched_a_linked_fragments": 212287,
+    "unmatched_b_linked_fragments": 16300,
+    "unmatched_a_only": 0,
+    "unmatched_b_only": 63
+  }
+}
