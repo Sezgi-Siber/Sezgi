@@ -41,7 +41,13 @@ def test_exact_match_direction_flip_and_tcp_appendix_classification() -> None:
     )
     res = match_flows(df_a, df_b, match_window_s=1.0)
     assert res.report["match_rate_b"] == 1.0
+    assert abs(res.report["match_rate_a"] - (2.0 / 3.0)) < 1e-9
     assert res.report["passes_s2"] is True
+    assert res.report["cardinality"]["one_to_one"] == 1
+    assert res.report["cardinality"]["one_b_to_many_a"] == 1
+    assert res.report["cardinality"]["many_b_to_one_a"] == 0
+    assert res.report["cardinality"]["unmatched_a_only"] == 0
+    assert res.report["cardinality"]["unmatched_b_only"] == 0
     assert len(res.matched_pairs) == 2
 
     flip_row = res.matched_pairs.set_index("flow_uid_b").loc["b2"]
