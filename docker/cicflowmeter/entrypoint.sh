@@ -17,5 +17,23 @@ ACTIVITY_TIMEOUT_US=$((ACTIVITY_TIMEOUT_S * 1000000))
 mkdir -p "$OUTPUT_DIR"
 export TZ=UTC
 
+# CICFlowMeter's InsertCsvRow opens, appends one line, and closes the output CSV on every flow.
+# Staging on container-local ext4 avoids millions of cross-OS bind-mount syscalls on Windows/macOS.
+LOCAL_OUT="$(mktemp -d /tmp/cfm_out.XXXXXX)"
+trap 'rm -rf "$LOCAL_OUT"' EXIT
+
 cd /CICFlowMeter/bin
-exec ./cfm "$INPUT_PATH" "$OUTPUT_DIR" "$FLOW_TIMEOUT_US" "$ACTIVITY_TIMEOUT_US"
+if ! ./cfm "$INPUT_PATH" "$LOCAL_OUT" "$FLOW_TIMEOUT_US" "$ACTIVITY_TIMEOUT_US" > "$LOCAL_OUT/cfm.log"; then
+  tail -c 4096 "$LOCAL_OUT/cfm.log" >&2 || true
+  exit 1
+fi
+
+tr '\r' '\n' < "$LOCAL_OUT/cfm.log" | tail -n 5
+
+shopt -s nullglob
+csv_files=("$LOCAL_OUT"/*.csv)
+if [ "${#csv_files[@]}" -eq 0 ]; then
+  echo "ERROR: CICFlowMeter produced no CSV files in $LOCAL_OUT" >&2
+  exit 1
+fi
+cp -f "${csv_files[@]}" "$OUTPUT_DIR/"
