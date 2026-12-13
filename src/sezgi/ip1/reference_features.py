@@ -107,10 +107,14 @@ def _audit_tcp_boundary(
     # Single-direction FIN followed immediately by peer FIN/ACK in lookahead -> premature single-FIN split.
     if (fwd_fin > 0) != (bwd_fin > 0) and not saw_rst:
         for nxt in post_window:
+            # Stop lookahead once a fresh TCP connection begins on the same 5-tuple.
+            if bool(nxt.tcp_flags & dpkt.tcp.TH_SYN) and not bool(nxt.tcp_flags & dpkt.tcp.TH_ACK):
+                break
             nxt_is_fwd = nxt.src_ip == src_ip and nxt.src_port == src_port
-            peer_fin = bool(nxt.tcp_flags & dpkt.tcp.TH_FIN) and (
-                (fwd_fin > 0 and not nxt_is_fwd) or (bwd_fin > 0 and nxt_is_fwd)
-            )
+            is_peer = (fwd_fin > 0 and not nxt_is_fwd) or (bwd_fin > 0 and nxt_is_fwd)
+            if not is_peer:
+                continue
+            peer_fin = bool(nxt.tcp_flags & dpkt.tcp.TH_FIN)
             peer_ack_teardown = bool(nxt.tcp_flags & dpkt.tcp.TH_ACK) and not bool(
                 nxt.tcp_flags & dpkt.tcp.TH_SYN
             )
