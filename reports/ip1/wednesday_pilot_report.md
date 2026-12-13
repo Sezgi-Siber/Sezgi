@@ -35,15 +35,21 @@
 - **NaN, Inf ve Eksik Değer Davranışı:** Hizalanmış `496.600` akışta B'de `311` adet `NaN` ve `99` adet `+Inf` (`0` `-Inf`), DistriNet'te `0` adet `NaN` ve `2` adet `+Inf` (`2` ortak `+Inf` uyumlu, `408` sonlu/sonlu-olmayan fark) gözlemlendi. Farkın tamamı `68` adet tek paketli / `0` süreli akıştan kaynaklanmaktadır (`flow_byts_s`: 39 NaN + 29 +Inf; `flow_pkts_s`: 68 +Inf; `flow_iat_mean/std/max/min`: her biri 68 NaN — CNS 2022 commit `c9d0050` tek paketli akışları sıfırlarken 2021 `bdd9644` E3 `NaN/Inf` değerlerini korur).
 
 ### 1.3 Yönlü Akış Eşleme (S2) ve Kardinalite Analizi (`reports/ip1/wednesday_match_report.json`)
-- **Eşleşen Çift Sayısı:** `480.416` (`581` adet yön terslemesi / `direction_flip`).
-- **B → A Eşleşme Oranı (S2 Paydası):** **`%96,71`** (`480.416 / 496.779`) — TÜBİTAK 2209-A `≥ %90` hedefini geçti.
-- **A → B Eşleşme Oranı:** **`%69,35`** (`480.416 / 692.703`) — A'nın tek FIN'de erken akış kesmesi nedeniyle ürettiği parçalanmış akışlardan kaynaklanır.
+- **Eşleşen Benzersiz 1:1 Çift Sayısı:** `480.416` (`581` adet yön terslemesi / `direction_flip`).
+
+| Yön / Metrik | Pay (Eşleşen) | Payda (Toplam Akış) | Oran | Açıklama |
+|---|---:|---:|---:|---|
+| **B → A (S2 Birincil Ölçütü)** | `480.416` | `496.779` | **`%96,71`** | TÜBİTAK 2209-A `≥ %90` hedefini geçti |
+| **A → B (1:1 Birincil Eşleşme)** | `480.416` | `692.703` | **`%69,35`** | Yalnızca 1:1 birincil çiftler; A'nın ürettiği parçalar payda dışındadır |
+| **A Toplam Kapsama (1:1 + Aralık Bağlı)** | `480.416 + 212.287 = 692.703` | `692.703` | `%100,00` | Eşleşmeyen `212.287` A akışının tamamı bir B akışına aralık bağlıdır |
+
+- **`%69,35` A→B Oranı ile `0` Bağlantısız A Arasındaki Semantik Fark (Koşul 5):** A→B oranı (`480.416 / 692.703 = %69,35`), yalnızca başlangıç zamanı `±1 s` içinde **bire bir birincil çift** (`matched_pairs`) olarak eşleşen benzersiz A akışlarını sayar. Geriye kalan `212.287` A akışı (`140.150` `tcp_appendix` + `72.137` `split_flow`) 1:1 eşleşmeye girmez; ancak tamamı aynı yönsüz 5'lide kapsayıcı bir B akışının zaman aralığı içine düştüğü için `parent_flow_uid_b` ile aralık bağlantılıdır. Bu nedenle hiçbir B karşılığı veya kapsayıcı aralığı bulunmayan **tamamen bağlantısız (yetim) A akışı sayısı `0`** çıkmıştır.
 - **Kardinalite Dağılımı:**
-  - **Bire bir (1:1):** `308.809` çift
-  - **Bire çok (1 B → çok A):** `163.418` B akışı (toplam `212.287` eşleşmeyen A parçası bağlı: **`140.150` `tcp_appendix`** + **`72.137` `split_flow`**)
-  - **Çoka bir (çok B → 1 A):** `8.116` A akışı (`16.300` eşleşmeyen B parçası `split_flow` olarak bağlı)
+  - **Bire bir (1:1):** `308.809` çift (ne ekstra A parçası ne ekstra B parçası bağlı)
+  - **Bire çok (1 B → çok A):** `163.418` B akışı (toplam `212.287` eşleşmeyen A parçası aralık bağlı: **`140.150` `tcp_appendix`** + **`72.137` `split_flow`**)
+  - **Çoka bir (çok B → 1 A):** `8.116` A akışı (`16.300` eşleşmeyen B parçası `split_flow` olarak aralık bağlı)
   - **Çoka çok:** `73` çift
-  - **Hiçbir karşılığı olmayan (unlinked):** A tarafında **`0`**, B tarafında **`63`** (`62` `time_out_of_window`, `1` `no_candidate`).
+  - **Tamamen bağlantısız (unlinked):** A tarafında **`0`**, B tarafında **`63`** (`62` `time_out_of_window`, `1` `no_candidate`).
 
 ### 1.4 Denklem (1) Göreli Uyumsuzluk ($\delta_j$) Özeti (`reports/ip1/wednesday_delta_feature_summary.csv`)
 `480.416 × 76 = 36.511.616` akış × özellik hücresi bellek taşması olmadan doğrudan `deltas.parquet` dosyasına yazıldı. En yüksek tolerans aşım oranları:
@@ -55,19 +61,25 @@
 - **Bölme Manifestosu (`data/splits/pilot_wednesday_split_manifest.csv.gz`):** `495.218` oturum grubu (`session_gap_s = 5,0 s`, `random_seed = 42`), `22` çok-etiketli grup.
   - **Train:** `298.076` B akışı (`%60,00`) | **Val:** `99.352` (`%20,00`) | **Test:** `99.351` (`%20,00`).
   - `verify_no_group_leakage` doğrulaması: **`0` grup sızıntısı**.
-- **Tabakalı Doğrulama Örneklemi (`reports/ip1/wednesday_sampling_report.json`):**
-  - S3 alt sınırını (`≥ 1.000`) ve tarafsız test alt sınırını (`≥ 300`) PCAP öz-denetim firesinden korumak amacıyla önceden sabitlenmiş `%5` tampon (`sample_oversample_ratio = 0,05`) ile toplam **`1.050`** aday çift çekildi (`train: 554`, `val: 181`, `test: 315`).
+- **Tabakalı Doğrulama Örneklemi ve Pilot Öğrenimi (`reports/ip1/wednesday_sampling_report.json`):**
+  - **Protokol İyileştirmesi (Koşul 6):** İlk Çarşamba pilot çalıştırmasında tam `1.000` aday çekildiğinde `1` UDP akışı (`pair_0349258`, CICFlowMeter port takası bozulması) `dpkt` öz-denetiminden elendiği için S3 sayısı `999 / 1.000` kalmıştır. Bu **Çarşamba pilotundan öğrenilen bir protokol iyileştirmesi** olarak `sample_oversample_ratio = 0,05` (`%5` ön-örnekleme fire tamponu → `1.050` aday çift / `315` tarafsız test adayı) eklenmiş ve **sonraki dört gün (Pazartesi, Salı, Perşembe, Cuma) için önceden sabitlenmiştir** (ilk pilot öncesinde belirlenmiş bir parametre değildir).
   - **Tarafsız (`unbiased`) vs Hata-Zenginleştirilmiş (`error_enriched`) ayrımı korundu:** `682` tarafsız (`315` test + `367` train/val) ve `368` hata-zenginleştirilmiş (yalnızca train/val; test tarafsız kümesinde zaten `315 / 315` çift tolerans aşımı içerdiği için `test_delta_exceed_shortfall = 0` ve test zenginleştirme eklemesi `0`).
 
 ### 1.6 Bağımsız `dpkt` Paket Düzeyinde Doğrulama ve 5'li Hakemlik (S3)
 - **Tek Geçişli PCAP Taraması:** `13.788.878` paket tarandı (`18.441` eşleşen paket, `83.323` IPv4-dışı atlandı, `214` IPv4 parçası atlandı, `0` bozuk çerçeve).
 - **S3 Öz-Denetim:** `1.050 / 1.050` çiftin tamamı bağımsız `dpkt` öz-denetimini geçti (`s3_self_check_failed_count = 0`). *(Not: İlk `1.000`'lik çalıştırmada tespit edilen `pair_0349258` UDP akışındaki CICFlowMeter port takası bozulması da ayrıca raporlanarak öz-denetim korumasının etkinliği kanıtlandı.)*
-- **69.300 Hücrede (1.050 çift × 66 doğrulanabilir özellik) 5'li Hakemlik Dağılımı:**
-  - `both_correct`: **`60.674`** (`%87,55`)
-  - `a_error`: **`7.587`** (`%10,95`)
-  - `both_error_agree` (`needs_review`): **`859`** (`%1,24`)
-  - `b_error`: **`156`** (`%0,23`)
-  - `three_way_disagree` (`needs_review`): **`24`** (`%0,035`)
+- **69.300 Hücrede (1.050 çift × 66 doğrulanabilir özellik) 5'li Hakemlik Dağılımı (Tarafsız ve Zenginleştirilmiş Ayrı — Koşul 10):**
+
+| Örneklem Türü | Çift | Hücre (×66) | `both_correct` | `a_error` | `b_error` | `both_error_agree` | `three_way_disagree` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`unbiased` (Tarafsız)** | `682` | `45.012` | `39.508` (%87,77) | `4.831` (%10,73) | `113` (%0,25) | `547` (%1,22) | `13` (%0,03) |
+| **`error_enriched` (Zenginleştirilmiş)** | `368` | `24.288` | `21.166` (%87,15) | `2.756` (%11,35) | `43` (%0,18) | `312` (%1,28) | `11` (%0,05) |
+| **Toplam (Çarşamba Pilot)** | **`1.050`** | **`69.300`** | **`60.674` (%87,55)** | **`7.587` (%10,95)** | **`156` (%0,23)** | **`859` (%1,24)** | **`24` (%0,03)** |
+
+> **Genelleme Uyarısı (Koşul 10):** Yukarıdaki hata oranları yalnızca **Çarşamba pilot gününe** (DoS Hulk/GoldenEye/Slowloris/Slowhttptest + Heartbleed ağırlıklı trafik profili) ve belirtilen örneklem katmanlarına aittir; tüm haftalık CIC-IDS2017 veri kümesinin genel hata oranı olarak genellenemez. Tarafsız test değerlendirmesinde yalnızca `sample_kind == "unbiased"` (`315` test çifti: `67 verified_b_error`, `5 verified_clean`, `243 verified_needs_review`) kullanılır.
+
+- **Doğrulanamayan 10 Kanonik Özellik (Koşul 9):** `6` bulk (`fwd/bwd_byts_b_avg`, `fwd/bwd_pkts_b_avg`, `fwd/bwd_blk_rate_avg`) ve `4` subflow (`subflow_fwd/bwd_pkts`, `subflow_fwd/bwd_byts`) özelliği sezgisel durum makinesi/yuvarlama tanımları nedeniyle bağımsız `dpkt` kapsamı dışındadır; tam matris ve deney kullanım kuralları `reports/ip1/weekly_feature_verifiability_matrix.csv` dosyasında belgelenmiştir.
+- **Bilinen Çıkarıcı Hataları (Koşul 7 & 8):** `init_bwd_win_byts` ve `fwd_act_data_pkts` için kaynak kodu kanıtları ve minimum yeniden üretilebilir örnekler `reports/ip1/known_extractor_issues.md` dosyasında belgelenmiştir; A (`9d91f721`) ve B (`bdd9644`) kaynak kodlarında düzeltme yapılmamıştır.
 - **PR #1–#3 Kapsamındaki 5 Doğrulanabilir Özellik (Koşul 7 — Otomatik Etiketleme Yok, Tamamen Bağımsız `dpkt`):**
   - `pkt_len_mean`: `859 a_error`, `191 both_correct`, `0 b_error`, `0 needs_review`
   - `pkt_len_std` & `pkt_len_var`: `857 a_error`, `193 both_correct`, `0 b_error`, `0 needs_review`
