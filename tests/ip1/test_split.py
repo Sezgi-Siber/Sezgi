@@ -97,3 +97,45 @@ def test_verify_no_group_leakage_catches_cross_split_group() -> None:
     )
     with pytest.raises(AssertionError, match="leakage"):
         verify_no_group_leakage(leaked)
+
+
+def test_orphan_unmatched_a_within_session_gap_merges_with_b_session_group() -> None:
+    # Review Issue #9: unmatched A flow 1.5s after B flow end (within 5s session_gap_s) merges into B's group
+    df_b = pd.DataFrame(
+        [
+            {
+                "flow_uid": "b0",
+                "src_ip": "10.0.0.1",
+                "src_port": 5000,
+                "dst_ip": "10.0.0.2",
+                "dst_port": 80,
+                "protocol": 6,
+                "start_epoch_us": 1_000_000_000,
+                "end_epoch_us": 1_010_000_000,
+                "label_multiclass": "Benign",
+            }
+        ]
+    )
+    matched = pd.DataFrame(columns=["pair_id", "flow_uid_a", "flow_uid_b"])
+    unmatched_a = pd.DataFrame(
+        [
+            {
+                "flow_uid": "a_tail",
+                "src_ip": "10.0.0.1",
+                "src_port": 5000,
+                "dst_ip": "10.0.0.2",
+                "dst_port": 80,
+                "protocol": 6,
+                "start_epoch_us": 1_011_500_000,  # 1.5s after b0 end -> within 5s session_gap_s
+                "end_epoch_us": 1_012_000_000,
+                "unmatched_reason": "time_out_of_window",
+                "parent_flow_uid_b": None,
+            }
+        ]
+    )
+    manifest_df, _ = create_split_manifest(
+        df_b, matched, unmatched_a, split_ratios=(0.60, 0.20, 0.20), session_gap_s=5.0
+    )
+    idx = manifest_df.set_index("flow_uid")
+    assert idx.loc["a_tail", "group_id"] == idx.loc["b0", "group_id"]
+    assert idx.loc["a_tail", "split"] == idx.loc["b0", "split"]
