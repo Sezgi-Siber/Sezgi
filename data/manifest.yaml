@@ -1,5 +1,37 @@
 schema_version: 1
 artifacts:
+- artifact_id: friday_distrinet_csv
+  relative_path: raw/friday/friday.csv
+  source_url: https://www.kaggle.com/datasets/ernie55ernie/improved-cicids2017-and-csecicids2018
+  downloaded_at_utc: '2026-12-13T21:40:00Z'
+  size_bytes: 285188226
+  sha256: ebd499e6f23bd59f9cb81bec28178491b02b925fa5640a24215c9437d79482d0
+  day: friday
+  kind: distrinet_csv
+- artifact_id: monday_distrinet_csv
+  relative_path: raw/monday/monday.csv
+  source_url: https://www.kaggle.com/datasets/ernie55ernie/improved-cicids2017-and-csecicids2018
+  downloaded_at_utc: '2026-12-13T21:40:00Z'
+  size_bytes: 207875155
+  sha256: 51fe5dc962626efb4ae70dce0303072fb780da0932822b651202ee9c2fbc1aff
+  day: monday
+  kind: distrinet_csv
+- artifact_id: thursday_distrinet_csv
+  relative_path: raw/thursday/thursday.csv
+  source_url: https://www.kaggle.com/datasets/ernie55ernie/improved-cicids2017-and-csecicids2018
+  downloaded_at_utc: '2026-12-13T21:40:00Z'
+  size_bytes: 189519159
+  sha256: 78a4d11eaf473d099e30e71ddb01e0f38218e844c0a9cdd36602145d674af482
+  day: thursday
+  kind: distrinet_csv
+- artifact_id: tuesday_distrinet_csv
+  relative_path: raw/tuesday/tuesday.csv
+  source_url: https://www.kaggle.com/datasets/ernie55ernie/improved-cicids2017-and-csecicids2018
+  downloaded_at_utc: '2026-12-13T21:40:00Z'
+  size_bytes: 178397720
+  sha256: e2a0a5b631dfc6b455cc9f9a88b944110637d70a7f74171473925f76f38b6b0c
+  day: tuesday
+  kind: distrinet_csv
 - artifact_id: wednesday_distrinet_csv
   relative_path: raw/wednesday/wednesday.csv
   source_url: https://www.kaggle.com/datasets/ernie55ernie/improved-cicids2017-and-csecicids2018
