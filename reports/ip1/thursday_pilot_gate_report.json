@@ -1,0 +1,54 @@
+{
+  "day": "thursday",
+  "s1_extractors": [
+    "extractor_a",
+    "extractor_b"
+  ],
+  "s2_match_rate_a": 0.7721709839705251,
+  "s2_match_rate_b": 0.9780140630519251,
+  "s2_cardinality": {
+    "one_to_one": 258114,
+    "one_b_to_many_a": 88936,
+    "many_b_to_one_a": 7351,
+    "many_to_many": 0,
+    "unmatched_a_linked_fragments": 104566,
+    "unmatched_b_linked_fragments": 7942,
+    "unmatched_a_only": 0,
+    "unmatched_b_only": 25
+  },
+  "s2_passed": true,
+  "s3_sampled_pair_count": 1054,
+  "s3_self_check_failed_count": 0,
+  "s3_verified_pair_count": 1054,
+  "s3_passed": true,
+  "s4_contract_version": "1.0.0",
+  "s5_split_leakage_checked": true,
+  "distrinet_gate_passed": true,
+  "distrinet_row_diff_ratio": 0.0008058106676086189,
+  "distrinet_min_per_feature_agree": 0.997730345092597,
+  "distrinet_joint_feature_agree_rate": 0.9971415064869004,
+  "test_unbiased_sampled_count": 315,
+  "test_unbiased_count": 315,
+  "test_unbiased_passed": true,
+  "test_delta_exceed_achieved": 315,
+  "test_delta_exceed_shortfall": 0,
+  "sampled_appendix_audited": 50,
+  "features_needing_review": [
+    "init_bwd_win_byts",
+    "fwd_act_data_pkts"
+  ],
+  "pcap_scan_stats": {
+    "total_packets": 9322025,
+    "matched_packets": 16969,
+    "skipped_non_ipv4": 81302,
+    "skipped_fragments": 94,
+    "skipped_malformed": 0
+  },
+  "verification_status_counts": {
+    "unverified": 361314,
+    "verified_needs_review": 816,
+    "verified_clean": 195,
+    "verified_b_error": 43
+  },
+  "all_pilot_gates_passed": true
+}
