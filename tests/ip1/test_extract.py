@@ -100,3 +100,37 @@ def test_write_provenance_records_hashes_and_commits(tmp_path: Path) -> None:
     text = out.read_text(encoding="utf-8")
     assert "9d91f721cc3ef588f0d82ec0f19970660904812b" in text
     assert "apply_output_patches.py" in text
+
+
+def test_distrinet_consistency_aligns_reused_five_tuple_without_start_epoch_us_on_right() -> None:
+    # Review Issue #5: DistriNet CSV has timestamp_str (no start_epoch_us) and rows in flush order
+    contract = load_contract(Path("contracts/feature_contract.yaml"))
+    b_df = pd.DataFrame(
+        {
+            "src_ip": ["10.0.0.1", "10.0.0.1"],
+            "src_port": [5000, 5000],
+            "dst_ip": ["10.0.0.2", "10.0.0.2"],
+            "dst_port": [80, 80],
+            "protocol": [6, 6],
+            "timestamp_str": ["05/07/2017 10:45:00 AM", "05/07/2017 10:46:00 AM"],
+            "start_epoch_us": [1_499_262_300_000_000, 1_499_262_360_000_000],
+            "tot_fwd_pkts": [10.0, 25.0],
+        }
+    )
+    # DistriNet CSV flushed later flow first (reversed row order) and has NO start_epoch_us column
+    distrinet_df = pd.DataFrame(
+        {
+            "src_ip": ["10.0.0.1", "10.0.0.1"],
+            "src_port": [5000, 5000],
+            "dst_ip": ["10.0.0.2", "10.0.0.2"],
+            "dst_port": [80, 80],
+            "protocol": [6, 6],
+            "timestamp_str": ["05/07/2017 10:46:00 AM", "05/07/2017 10:45:00 AM"],
+            "tot_fwd_pkts": [25.0, 10.0],
+        }
+    )
+    res = check_distrinet_consistency(
+        b_df, distrinet_df, contract, max_row_diff=0.01, min_feature_agree=0.99, features=["tot_fwd_pkts"]
+    )
+    assert res["passed"] is True
+    assert res["feature_agree_rate"] == 1.0
