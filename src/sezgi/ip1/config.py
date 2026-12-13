@@ -37,6 +37,7 @@ class IP1Config(BaseModel):
     min_verified_flows: int = Field(ge=1)
     test_unbiased_min: int = Field(ge=1)
     test_delta_exceed_target: int = Field(ge=0)
+    sample_oversample_ratio: float = Field(default=0.05, ge=0.0, le=0.50)
     appendix_sample_max: int = Field(ge=0)
     distrinet_max_row_diff: float = Field(ge=0, le=1.0)
     distrinet_min_feature_agree: float = Field(gt=0, le=1.0)
