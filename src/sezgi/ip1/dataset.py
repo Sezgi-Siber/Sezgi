@@ -8,10 +8,12 @@ import pandas as pd
 def _classify_verification_status(row: pd.Series) -> str:
     if not bool(row["s3_verified"]):
         return "unverified"
-    if bool(row["has_needs_review"]):
-        return "verified_needs_review"
+    # Check confirmed B errors before needs_review so genuine B errors are never masked
+    # by unrelated features sharing residual A/B bugs.
     if bool(row["b_has_error"]) or not bool(row["boundary_ok_b"]):
         return "verified_b_error"
+    if bool(row["has_needs_review"]):
+        return "verified_needs_review"
     return "verified_clean"
 
 
