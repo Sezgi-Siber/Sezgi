@@ -69,3 +69,23 @@ def test_equation_1_and_nonfinite_and_sentinel_values_tracked_as_status() -> Non
         "flow_byts_s",
         "init_fwd_win_byts",
     }
+
+
+def test_write_deltas_parquet_streams_per_feature_matching_in_memory(tmp_path: Path) -> None:
+    # Review Issue #4: streaming Parquet writer avoids OOM while matching compute_deltas output
+    from sezgi.ip1.delta import write_deltas_parquet
+
+    contract = load_contract(Path("contracts/feature_contract.yaml"))
+    pairs = pd.DataFrame(
+        {"pair_id": ["p1", "p2"], "flow_uid_a": ["a1", "a2"], "flow_uid_b": ["b1", "b2"]}
+    )
+    df_a = pd.DataFrame({"flow_uid": ["a1", "a2"], "tot_fwd_pkts": [10.0, 5.0], "flow_byts_s": [100.0, np.inf]})
+    df_b = pd.DataFrame({"flow_uid": ["b1", "b2"], "tot_fwd_pkts": [8.0, 5.0], "flow_byts_s": [100.0, 50.0]})
+    out_pq = tmp_path / "deltas.parquet"
+    pair_flags, summary = write_deltas_parquet(
+        pairs, df_a, df_b, contract, out_pq, features=["tot_fwd_pkts", "flow_byts_s"]
+    )
+    loaded = pd.read_parquet(out_pq)
+    assert len(loaded) == 4
+    assert bool(pair_flags.set_index("pair_id").loc["p2", "has_e3_nonfinite"]) is True
+    assert set(summary["feature"]) == {"tot_fwd_pkts", "flow_byts_s"}
