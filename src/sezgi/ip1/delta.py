@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from sezgi.ip1.contract import FeatureContract, FeatureSpec
 
@@ -176,3 +179,99 @@ def compute_deltas(
         pair_flags=pair_flags,
         feature_summary=feature_summary,
     )
+
+
+def write_deltas_parquet(
+    matched_pairs: pd.DataFrame,
+    df_a: pd.DataFrame,
+    df_b: pd.DataFrame,
+    contract: FeatureContract,
+    parquet_path: Path,
+    features: list[str] | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Stream Equation (1) deltas directly to Parquet one feature at a time to bound peak RAM."""
+    target_features = (
+        features
+        if features is not None
+        else [f for f in contract.feature_names() if f in df_a.columns and f in df_b.columns]
+    )
+    spec_map = contract.by_name()
+    parquet_path.parent.mkdir(parents=True, exist_ok=True)
+
+    schema = pa.schema(
+        [
+            ("pair_id", pa.string()),
+            ("feature", pa.string()),
+            ("x_a", pa.float64()),
+            ("x_b", pa.float64()),
+            ("delta", pa.float64()),
+            ("exceeds_tolerance", pa.bool_()),
+            ("status", pa.string()),
+        ]
+    )
+
+    if len(matched_pairs) == 0:
+        empty_table = pa.Table.from_pylist([], schema=schema)
+        pq.write_table(empty_table, parquet_path)
+        empty_flags = pd.DataFrame(
+            columns=["pair_id", "has_delta_exceed", "n_features_exceed", "max_delta", "has_e3_nonfinite"]
+        )
+        empty_summary = pd.DataFrame(
+            columns=["feature", "group", "n_pairs", "n_exceed", "exceed_rate", "n_nonfinite", "median_delta", "p95_delta"]
+        )
+        return empty_flags, empty_summary
+
+    aligned_a = df_a.set_index("flow_uid").reindex(matched_pairs["flow_uid_a"])
+    aligned_b = df_b.set_index("flow_uid").reindex(matched_pairs["flow_uid_b"])
+    pair_ids = matched_pairs["pair_id"].to_numpy()
+    n_pairs = len(pair_ids)
+
+    n_exceed_per_pair = np.zeros(n_pairs, dtype=np.int64)
+    max_delta_per_pair = np.full(n_pairs, np.nan, dtype=np.float64)
+    has_e3_per_pair = np.zeros(n_pairs, dtype=bool)
+    summary_rows: list[dict[str, object]] = []
+
+    with pq.ParquetWriter(parquet_path, schema, compression="snappy") as writer:
+        for feat in target_features:
+            spec = spec_map[feat]
+            x_a = aligned_a[feat].to_numpy(dtype=np.float64, copy=False)
+            x_b = aligned_b[feat].to_numpy(dtype=np.float64, copy=False)
+            part, exceeds, delta, has_nonfinite = _compute_feature_deltas(pair_ids, x_a, x_b, spec)
+            table = pa.Table.from_pandas(part, schema=schema, preserve_index=False)
+            writer.write_table(table)
+
+            n_exceed_per_pair += exceeds.astype(np.int64)
+            has_e3_per_pair |= has_nonfinite
+            finite_delta = np.isfinite(delta)
+            if bool(np.any(finite_delta)):
+                cur = max_delta_per_pair[finite_delta]
+                cand = delta[finite_delta]
+                max_delta_per_pair[finite_delta] = np.where(
+                    np.isnan(cur), cand, np.maximum(cur, cand)
+                )
+
+            finite_vals = delta[finite_delta]
+            summary_rows.append(
+                {
+                    "feature": feat,
+                    "group": spec.group,
+                    "n_pairs": int(n_pairs),
+                    "n_exceed": int(np.sum(exceeds)),
+                    "exceed_rate": float(np.mean(exceeds)),
+                    "n_nonfinite": int(np.sum(has_nonfinite)),
+                    "median_delta": float(np.median(finite_vals)) if len(finite_vals) else np.nan,
+                    "p95_delta": float(np.percentile(finite_vals, 95)) if len(finite_vals) else np.nan,
+                }
+            )
+
+    pair_flags = pd.DataFrame(
+        {
+            "pair_id": pair_ids,
+            "has_delta_exceed": n_exceed_per_pair > 0,
+            "n_features_exceed": n_exceed_per_pair,
+            "max_delta": max_delta_per_pair,
+            "has_e3_nonfinite": has_e3_per_pair,
+        }
+    )
+    feature_summary = pd.DataFrame(summary_rows)
+    return pair_flags, feature_summary
