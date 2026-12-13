@@ -26,8 +26,9 @@ init_bwd_win = float(bwd[0].tcp_win) if (is_tcp and bwd) else 0.0
 ```
 Bağımsız referans, özelliğin resmi tanımına uygun biçimde yalnızca **ilk ters yönlü TCP paketinin** pencere boyutunu alır; ters paket yoksa veya protokol TCP değilse `0.0` döndürür.
 
-### 1.3 Çarşamba Pilot Gözlemi ve Minimum Yeniden Üretilebilir Örnekler
-Çarşamba pilotunda (`n = 1.050` doğrulanmış çift): `492 both_correct`, `0 a_error`, **`151 b_error`**, **`386 both_error_agree`**, `21 three_way_disagree` (`%38,76` `needs_review`).
+### 1.3 Çarşamba Pilot ve 5 Günlük Haftalık Gözlem + Minimum Yeniden Üretilebilir Örnekler
+- **Çarşamba pilot (`n = 1.050`):** `492 both_correct`, `0 a_error`, **`151 b_error`**, **`386 both_error_agree`**, `21 three_way_disagree` (`%38,76` `needs_review`).
+- **5 günlük haftalık toplam (`n = 5.254`):** `3.337 both_correct`, `10 a_error`, **`281 b_error`**, **`1.462 both_error_agree`**, `164 three_way_disagree` (**`%30,95` `needs_review`**; 5 günün tamamında `> %5` eşiğini aştı).
 
 - **Örnek 1 (`b_error` — A ilk FIN'de erken kapandığı için ilk pencereyi korumuş, B sonraki RST/FIN paketinde üzerine yazmış):**
   - `pair_0033037` | `172.16.0.1:50092 -> 192.168.10.50:80` (TCP, `start=1499261611579586`, `end=1499261719258331`)
@@ -66,8 +67,9 @@ TCP bağlantıları genelde 0 bayt yüklü `SYN` ile başladığından çoğu TC
 fwd_act_data = float(sum(1 for p in fwd if p.payload_len >= 1))
 ```
 
-### 2.3 Çarşamba Pilot Gözlemi ve Minimum Yeniden Üretilebilir Örnekler
-Çarşamba pilotunda (`n = 1.050` doğrulanmış çift): `576 both_correct`, `0 a_error`, `0 b_error`, **`473 both_error_agree`**, `1 three_way_disagree` (`%45,14` `needs_review`).
+### 2.3 Çarşamba Pilot ve 5 Günlük Haftalık Gözlem + Minimum Yeniden Üretilebilir Örnekler
+- **Çarşamba pilot (`n = 1.050`):** `576 both_correct`, `0 a_error`, `0 b_error`, **`473 both_error_agree`**, `1 three_way_disagree` (`%45,14` `needs_review`).
+- **5 günlük haftalık toplam (`n = 5.254`):** `2.470 both_correct`, `5 a_error`, `0 b_error`, **`2.778 both_error_agree`**, `1 three_way_disagree` (**`%52,89` `needs_review`**; 5 günün tamamında `> %5` eşiğini aştı).
 
 - **Örnek 1 (UDP/NTP — ilk paket yük taşıyor):**
   - `pair_0000226` | `192.168.10.12:123 -> 208.81.1.244:123` (UDP, `start=1499255137809565`, `end=1499255204852575`)
