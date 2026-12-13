@@ -1,0 +1,22 @@
+{
+  "random_seed": 42,
+  "min_total_target": 1050,
+  "total_sampled_pairs": 1054,
+  "counts_by_split": {
+    "train": 559,
+    "test": 315,
+    "val": 180
+  },
+  "counts_by_sample_kind": {
+    "unbiased": 682,
+    "error_enriched": 372
+  },
+  "test_unbiased_target": 315,
+  "test_unbiased_count": 315,
+  "test_delta_exceed_target": 100,
+  "test_delta_exceed_in_unbiased": 315,
+  "test_delta_exceed_enriched_topup": 0,
+  "test_delta_exceed_achieved": 315,
+  "test_delta_exceed_shortfall": 0,
+  "sampled_appendix_count": 50
+}
