@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM --platform=linux/amd64 ubuntu:22.04 AS builder
+FROM ubuntu:22.04 AS builder
 
 ARG EXTRACTOR_NAME
 ARG REPO_URL
@@ -7,6 +7,8 @@ ARG COMMIT_SHA
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=UTC
+ENV JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+ENV PATH="${JAVA_HOME}/bin:${PATH}"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
@@ -35,11 +37,8 @@ RUN mvn install:install-file \
     python3 /tmp/apply_output_patches.py /src/repo && \
     git diff > /tmp/applied_patches.diff && \
     chmod +x ./gradlew && \
-    ./gradlew --no-daemon distZip && \
-    mkdir -p /opt/dist && \
-    unzip -o build/distributions/CICFlowMeter-*.zip -d /opt/dist && \
-    DIST_DIR=$(find /opt/dist -maxdepth 1 -mindepth 1 -type d | head -n 1) && \
-    mv "${DIST_DIR}" /opt/cicflowmeter && \
+    ./gradlew --no-daemon installDist && \
+    mv build/install/CICFlowMeter /opt/cicflowmeter && \
     python3 -c "import hashlib, json, pathlib, subprocess; \
 jar = next(pathlib.Path('/opt/cicflowmeter/lib').glob('CICFlowMeter*.jar')); \
 patch_sha = hashlib.sha256(pathlib.Path('/tmp/apply_output_patches.py').read_bytes()).hexdigest(); \
@@ -50,10 +49,12 @@ prov = {'extractor_name': '${EXTRACTOR_NAME}', 'repo_url': '${REPO_URL}', 'commi
 pathlib.Path('/opt/cicflowmeter/build_provenance.json').write_text(json.dumps(prov, indent=2) + '\n')" && \
     cp /tmp/applied_patches.diff /opt/cicflowmeter/applied_patches.diff
 
-FROM --platform=linux/amd64 ubuntu:22.04
+FROM ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=UTC
+ENV JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+ENV PATH="${JAVA_HOME}/bin:${PATH}"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpcap0.8 \
