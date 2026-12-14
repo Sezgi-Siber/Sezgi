@@ -69,6 +69,30 @@
 3. **Pilot öğrenimi `%5` ön-örnekleme tamponu (`sample_oversample_ratio: 0.05`):** İlk Çarşamba pilotunda tek bir UDP port-takası kaydı (`pair_0349258`) öz-denetimden elenip S3'ü `999/1.000` bıraktığı için `%5` tampon eklendi ve sonraki 4 gün için önceden sabitlendi (Monday'de `2`, Tuesday'de `1`, Friday'de `1` fire kaydına karşı S3'ü korudu).
 4. **Sıfırdan haftalık 60/20/20 bölme + pilot izolasyonu:** Pilot bölmeleri birleştirilmedi; `2.083.032` oturum grubu üzerinde sıfırdan kronolojik bölme üretildi ve Çarşamba pilotunda incelenen `1.101` oturum grubunun tamamı test kümesinden izole edildi (`pilot_inspected_flows_in_weekly_test = 0`, `109` grup `val`'a taşındı).
 
+### İP1 Kapanışında Onaylanan İP2/İP3 Metodolojik Kararları (14 Aralık 2026)
+
+5. **Karar 1 — Özellik Düzeyinde Maskeleme (Onaylandı — 14 Aralık 2026):**
+   - İP2 ve İP3 kapsamında yalnızca `567` satırlık `verified_clean` alt kümesiyle sınırlı kalmak yerine bağımsız doğrulama sonuçlarına dayalı **özellik düzeyinde maskeleme** yaklaşımı kullanılabilir.
+   - **Bağlayıcı koşullar:**
+     - `needs_review` değerleri temiz veya hatalı olarak kabul edilmeyecektir.
+     - `b_error` değerleri temiz referans olarak kullanılmayacaktır.
+     - `a_error` durumunda B değeri yalnızca bağımsız doğrulamayla destekleniyorsa temiz kabul edilecektir.
+     - Doğrulanamayan `10` özellik (`6` bulk + `4` subflow) ayrı statüde tutulacaktır.
+     - Doğrulanmamış B değerleri kesin temiz referans olarak etiketlenmeyecektir.
+     - İP2 enjeksiyonlarında kök neden ve etkilenen bağımlı özelliklerin başlangıç değerlerinin güvenilirliği kontrol edilecektir.
+     - İP3 koşullu regresyon modellerinde hem hedef özelliğin hem de tahmin edici özelliklerin güvenilirliği dikkate alınacaktır.
+     - Bağımsız doğrulama maskeleri çalışma zamanı model girdisi olarak kullanılmayacaktır.
+     - Eğitim, kalibrasyon ve test bölmelerindeki özellik bazlı kullanılabilir örnek sayıları ayrı raporlanacaktır.
+     - `567` `verified_clean` akış korunacak ve yüksek güvenilirlikli kontrol alt kümesi olarak ayrıca değerlendirilecektir.
+     - Özellik düzeyinde maskelemenin oluşturabileceği örneklem seçilim yanlılığı incelenecektir.
+   - Bu yöntem İP2 ve İP3 tasarım belgelerinde açıkça tanımlanıp danışman değerlendirmesine sunulacaktır.
+
+6. **Karar 2 — Nadir Saldırı Sınıfları (Onaylandı — 14 Aralık 2026):**
+   - Mevcut oturum ve zaman bütünlüğüne dayalı haftalık veri bölmesi (`data/splits/weekly_split_manifest.csv.gz`) aynen korunacaktır.
+   - `Heartbleed` sınıfının `11` örneğinin yalnızca eğitim kümesinde bulunması kabul edilen bir veri kümesi sınırlılığıdır.
+   - Test temsilini yapay olarak sağlamak için oturum bütünlüğü bozulmayacak, yeniden rastgele bölme yapılmayacak ve test performansına ilişkin desteklenmeyen iddialarda bulunulmayacaktır.
+   - Çok sınıflı değerlendirmelerde test desteği bulunmayan sınıflar açıkça işaretlenecek ve metrik hesaplama politikası belgelenecektir.
+
 ### Çözülen Teknik Problemler
 - **Windows `SEZGİ` klasör adı (`\u0130`):** `pip install -e .` Windows `cp1252` `.pth` hatası verdi → `pyproject.toml` `pythonpath = ["src"]` + `$env:PYTHONPATH = "src"` ile çözüldü.
 - **Docker OpenJDK 11 / `unzip` zip-bomb / `jnetpcap` JNI hataları:** `JAVA_HOME` OpenJDK 8'e sabitlendi, `./gradlew installDist` kullanıldı, `libpcap.so -> libpcap.so.0.8` sembolik bağı ve `/etc/ld.so.conf.d/cicflowmeter.conf` + `ldconfig` eklendi.
@@ -124,12 +148,13 @@ Bir sonraki çalışma oturumunda **sırasıyla** ele alınacak bekleyen görevl
 
 1. [ ] **İP1 nihai bilimsel kapanış denetimi:** `reports/ip1/weekly_ip1_report.md`, `weekly_gate_report.json`, `weekly_class_distribution.csv`, `known_extractor_issues.md` ve `ip1_limitations.md` dosyalarının ekip ve danışman tarafından incelenmesi.
 2. [ ] **Haftalık veri bölmesi ve doğrulama örneklemlerinin kontrolü:** `weekly_split_manifest.csv.gz` (`0` sızıntı, `0` pilot-incelenmiş test akışı) ile `unbiased` / `error_enriched` ayrımının ve nadir sınıfların (`Heartbleed`, `Web Attack - Sql Injection`) değerlendirilmesi.
-3. [ ] **`567` doğrulanmış temiz akışın İP2 ve İP3 açısından yeterlilik değerlendirmesi:** `init_bwd_win_byts` ve `fwd_act_data_pkts` kaynaklı `4.384` `verified_needs_review` satırının İP2/İP3'te nasıl ele alınacağına (ör. özellik-düzeyinde `needs_review` maskeleme vs satır-düzeyinde `verified_clean` alt kümesi) karar verilmesi.
-4. [ ] **Ekip ve danışman onayı:** İP1 kapanış onayı ve Draft PR'ın `main`'e merge edilmesi (karar ekip/danışman onayına bağlı).
-5. [ ] **İP2 brainstorming ve tasarım:** `brainstorming` süreci ile E1–E6 hata taksonomisi, hata enjeksiyonu ve referans modelleme tasarım dokümanının hazırlanması.
-6. [ ] **İP2 implementasyon planı:** `writing-plans` ile adım adım TDD planının oluşturulup onaylanması.
-7. [ ] **Kontrollü hata enjeksiyon kütüphanesinin geliştirilmesi:** İP1'de ölçülen gerçek hata dağılımlarına dayalı kontrollü E1–E6 enjeksiyon mekanizması.
-8. [ ] **Referans modellerin eğitimi:** Lojistik Regresyon, Random Forest ve XGBoost modellerinin `weekly_split_manifest.csv.gz` üzerinde sızıntısız eğitimi ve değerlendirmesi.
+3. [x] **`567` doğrulanmış temiz akış ve özellik düzeyinde maskeleme kararı:** Onaylandı (14 Aralık 2026 — Karar 1); bir sonraki oturumda İP2/İP3 tasarım belgelerinde 11 bağlayıcı koşuluyla tanımlanacak ve `567` `verified_clean` kontrol alt kümesi ayrıca değerlendirilecek.
+4. [x] **Nadir saldırı sınıfları ve haftalık bölmenin korunması kararı:** Onaylandı (14 Aralık 2026 — Karar 2); `weekly_split_manifest.csv.gz` korunacak, test desteği bulunmayan sınıflar (`Heartbleed`) açıkça işaretlenecek.
+5. [ ] **İP1 kapanış onayı ve Draft PR merge kararı:** Ekip ve danışman nihai kapanış onayı sonrası `ip1` → `main` merge edilmesi.
+6. [ ] **İP2 brainstorming ve tasarım:** `brainstorming` süreci ile E1–E6 hata taksonomisi, hata enjeksiyonu, Karar 1 maskeleme kuralları ve referans modelleme tasarım dokümanının hazırlanması.
+7. [ ] **İP2 implementasyon planı:** `writing-plans` ile adım adım TDD planının oluşturulup onaylanması.
+8. [ ] **Kontrollü hata enjeksiyon kütüphanesinin geliştirilmesi:** İP1'de ölçülen gerçek hata dağılımlarına dayalı kontrollü E1–E6 enjeksiyon mekanizması.
+9. [ ] **Referans modellerin eğitimi:** Lojistik Regresyon, Random Forest ve XGBoost modellerinin `weekly_split_manifest.csv.gz` üzerinde sızıntısız eğitimi ve değerlendirmesi.
 
 ### Yeni Oturum Başlangıç Komutları (Referans)
 ```powershell
