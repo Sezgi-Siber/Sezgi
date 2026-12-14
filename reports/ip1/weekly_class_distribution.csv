@@ -1,0 +1,149 @@
+day,split,label_multiclass,label_binary,flow_count,unique_sessions,pilot_inspected_flows,verified_clean_count,verified_b_error_count,verified_needs_review_count
+friday,test,Benign,Benign,291433,288394,0,8,24,538
+friday,test,Bot,Attack,147,147,0,0,0,1
+friday,test,Bot - Attempted,Attack,294,98,0,0,0,0
+friday,test,DDoS,Attack,19024,19024,0,0,7,43
+friday,test,PortScan,Attack,31830,31830,0,94,0,0
+friday,train,Bot,Attack,443,443,0,0,0,0
+friday,train,Bot - Attempted,Attack,882,294,0,0,0,0
+friday,train,DDoS,Attack,57074,57074,0,0,16,70
+friday,train,PortScan,Attack,95491,95491,0,164,0,0
+friday,val,Bot,Attack,148,148,0,0,0,0
+friday,val,Bot - Attempted,Attack,294,98,0,0,0,0
+friday,val,DDoS,Attack,19025,19025,0,0,0,30
+friday,val,PortScan,Attack,31830,31830,0,54,0,0
+monday,train,Benign,Benign,371749,370213,0,14,25,1009
+thursday,test,Benign,Benign,40105,39875,0,3,5,174
+thursday,test,Infiltration,Attack,6,6,0,0,0,0
+thursday,test,Infiltration - Attempted,Attack,1,1,0,0,0,0
+thursday,test,Web Attack - Brute Force,Attack,30,30,0,0,0,0
+thursday,test,Web Attack - Brute Force - Attempted,Attack,242,242,0,0,1,0
+thursday,test,Web Attack - Sql Injection,Attack,2,2,0,0,0,0
+thursday,test,Web Attack - XSS,Attack,5,5,0,0,0,0
+thursday,test,Web Attack - XSS - Attempted,Attack,130,130,0,0,1,0
+thursday,train,Infiltration,Attack,20,11,0,0,0,0
+thursday,train,Infiltration - Attempted,Attack,15,1,0,1,0,0
+thursday,train,Web Attack - Brute Force,Attack,91,91,0,0,0,0
+thursday,train,Web Attack - Brute Force - Attempted,Attack,729,729,0,0,1,0
+thursday,train,Web Attack - Sql Injection,Attack,8,8,0,0,0,0
+thursday,train,Web Attack - XSS,Attack,17,17,0,0,0,0
+thursday,train,Web Attack - XSS - Attempted,Attack,392,392,0,0,1,0
+thursday,val,Benign,Benign,320159,311803,0,191,33,635
+thursday,val,Infiltration,Attack,6,6,0,0,0,0
+thursday,val,Web Attack - Brute Force,Attack,30,30,0,0,0,0
+thursday,val,Web Attack - Brute Force - Attempted,Attack,243,243,0,0,1,0
+thursday,val,Web Attack - Sql Injection,Attack,2,2,0,0,0,2
+thursday,val,Web Attack - XSS,Attack,5,5,0,0,0,5
+thursday,val,Web Attack - XSS - Attempted,Attack,130,130,0,0,0,0
+tuesday,test,FTP-Patator,Attack,794,794,0,0,0,4
+tuesday,test,FTP-Patator - Attempted,Attack,2,2,0,0,0,0
+tuesday,test,SSH-Patator,Attack,596,596,0,0,0,3
+tuesday,test,SSH-Patator - Attempted,Attack,1,1,0,0,0,0
+tuesday,train,Benign,Benign,315031,312974,0,18,28,977
+tuesday,train,FTP-Patator,Attack,2384,2384,0,0,0,6
+tuesday,train,FTP-Patator - Attempted,Attack,7,7,0,0,0,0
+tuesday,train,SSH-Patator,Attack,1788,1788,0,0,0,5
+tuesday,train,SSH-Patator - Attempted,Attack,5,5,0,0,5,0
+tuesday,val,FTP-Patator,Attack,795,795,0,0,0,2
+tuesday,val,FTP-Patator - Attempted,Attack,2,2,0,0,0,2
+tuesday,val,SSH-Patator,Attack,596,596,0,0,0,1
+tuesday,val,SSH-Patator - Attempted,Attack,2,2,0,0,2,0
+wednesday,test,DoS GoldenEye,Attack,1508,1508,0,0,0,0
+wednesday,test,DoS GoldenEye - Attempted,Attack,16,16,0,0,0,0
+wednesday,test,DoS Hulk,Attack,31596,31596,0,0,0,0
+wednesday,test,DoS Hulk - Attempted,Attack,119,119,0,0,0,0
+wednesday,test,DoS Slowhttptest,Attack,347,347,0,0,0,0
+wednesday,test,DoS Slowhttptest - Attempted,Attack,671,671,0,0,0,0
+wednesday,test,DoS slowloris,Attack,797,797,0,0,0,0
+wednesday,test,DoS slowloris - Attempted,Attack,345,345,0,0,0,0
+wednesday,train,Benign,Benign,307836,306381,718,10,23,630
+wednesday,train,DoS GoldenEye,Attack,4541,4541,8,0,0,8
+wednesday,train,DoS GoldenEye - Attempted,Attack,48,48,0,0,0,0
+wednesday,train,DoS Hulk,Attack,95079,95079,170,0,47,117
+wednesday,train,DoS Hulk - Attempted,Attack,359,359,5,0,3,2
+wednesday,train,DoS Slowhttptest,Attack,1046,1046,2,0,0,2
+wednesday,train,DoS Slowhttptest - Attempted,Attack,2022,2022,4,4,0,0
+wednesday,train,DoS slowloris,Attack,2401,2401,4,0,0,4
+wednesday,train,DoS slowloris - Attempted,Attack,1039,1039,2,2,0,0
+wednesday,train,Heartbleed,Attack,11,1,0,0,0,0
+wednesday,val,Benign,Benign,11380,11306,35,0,0,33
+wednesday,val,DoS GoldenEye,Attack,1518,1518,9,0,0,8
+wednesday,val,DoS GoldenEye - Attempted,Attack,16,16,0,0,0,0
+wednesday,val,DoS Hulk,Attack,31794,31794,151,0,79,69
+wednesday,val,DoS Hulk - Attempted,Attack,115,115,0,0,0,0
+wednesday,val,DoS Slowhttptest,Attack,349,349,1,0,1,0
+wednesday,val,DoS Slowhttptest - Attempted,Attack,676,676,3,3,0,0
+wednesday,val,DoS slowloris,Attack,803,803,4,0,0,4
+wednesday,val,DoS slowloris - Attempted,Attack,347,347,1,1,0,0
+ALL_WEEK,test,Benign,Benign,331538,328269,0,11,29,712
+ALL_WEEK,test,Bot,Attack,147,147,0,0,0,1
+ALL_WEEK,test,Bot - Attempted,Attack,294,98,0,0,0,0
+ALL_WEEK,test,DDoS,Attack,19024,19024,0,0,7,43
+ALL_WEEK,test,DoS GoldenEye,Attack,1508,1508,0,0,0,0
+ALL_WEEK,test,DoS GoldenEye - Attempted,Attack,16,16,0,0,0,0
+ALL_WEEK,test,DoS Hulk,Attack,31596,31596,0,0,0,0
+ALL_WEEK,test,DoS Hulk - Attempted,Attack,119,119,0,0,0,0
+ALL_WEEK,test,DoS Slowhttptest,Attack,347,347,0,0,0,0
+ALL_WEEK,test,DoS Slowhttptest - Attempted,Attack,671,671,0,0,0,0
+ALL_WEEK,test,DoS slowloris,Attack,797,797,0,0,0,0
+ALL_WEEK,test,DoS slowloris - Attempted,Attack,345,345,0,0,0,0
+ALL_WEEK,test,FTP-Patator,Attack,794,794,0,0,0,4
+ALL_WEEK,test,FTP-Patator - Attempted,Attack,2,2,0,0,0,0
+ALL_WEEK,test,Infiltration,Attack,6,6,0,0,0,0
+ALL_WEEK,test,Infiltration - Attempted,Attack,1,1,0,0,0,0
+ALL_WEEK,test,PortScan,Attack,31830,31830,0,94,0,0
+ALL_WEEK,test,SSH-Patator,Attack,596,596,0,0,0,3
+ALL_WEEK,test,SSH-Patator - Attempted,Attack,1,1,0,0,0,0
+ALL_WEEK,test,Web Attack - Brute Force,Attack,30,30,0,0,0,0
+ALL_WEEK,test,Web Attack - Brute Force - Attempted,Attack,242,242,0,0,1,0
+ALL_WEEK,test,Web Attack - Sql Injection,Attack,2,2,0,0,0,0
+ALL_WEEK,test,Web Attack - XSS,Attack,5,5,0,0,0,0
+ALL_WEEK,test,Web Attack - XSS - Attempted,Attack,130,130,0,0,1,0
+ALL_WEEK,train,Benign,Benign,994616,989568,718,42,76,2616
+ALL_WEEK,train,Bot,Attack,443,443,0,0,0,0
+ALL_WEEK,train,Bot - Attempted,Attack,882,294,0,0,0,0
+ALL_WEEK,train,DDoS,Attack,57074,57074,0,0,16,70
+ALL_WEEK,train,DoS GoldenEye,Attack,4541,4541,8,0,0,8
+ALL_WEEK,train,DoS GoldenEye - Attempted,Attack,48,48,0,0,0,0
+ALL_WEEK,train,DoS Hulk,Attack,95079,95079,170,0,47,117
+ALL_WEEK,train,DoS Hulk - Attempted,Attack,359,359,5,0,3,2
+ALL_WEEK,train,DoS Slowhttptest,Attack,1046,1046,2,0,0,2
+ALL_WEEK,train,DoS Slowhttptest - Attempted,Attack,2022,2022,4,4,0,0
+ALL_WEEK,train,DoS slowloris,Attack,2401,2401,4,0,0,4
+ALL_WEEK,train,DoS slowloris - Attempted,Attack,1039,1039,2,2,0,0
+ALL_WEEK,train,FTP-Patator,Attack,2384,2384,0,0,0,6
+ALL_WEEK,train,FTP-Patator - Attempted,Attack,7,7,0,0,0,0
+ALL_WEEK,train,Heartbleed,Attack,11,1,0,0,0,0
+ALL_WEEK,train,Infiltration,Attack,20,11,0,0,0,0
+ALL_WEEK,train,Infiltration - Attempted,Attack,15,1,0,1,0,0
+ALL_WEEK,train,PortScan,Attack,95491,95491,0,164,0,0
+ALL_WEEK,train,SSH-Patator,Attack,1788,1788,0,0,0,5
+ALL_WEEK,train,SSH-Patator - Attempted,Attack,5,5,0,0,5,0
+ALL_WEEK,train,Web Attack - Brute Force,Attack,91,91,0,0,0,0
+ALL_WEEK,train,Web Attack - Brute Force - Attempted,Attack,729,729,0,0,1,0
+ALL_WEEK,train,Web Attack - Sql Injection,Attack,8,8,0,0,0,0
+ALL_WEEK,train,Web Attack - XSS,Attack,17,17,0,0,0,0
+ALL_WEEK,train,Web Attack - XSS - Attempted,Attack,392,392,0,0,1,0
+ALL_WEEK,val,Benign,Benign,331539,323109,35,191,33,668
+ALL_WEEK,val,Bot,Attack,148,148,0,0,0,0
+ALL_WEEK,val,Bot - Attempted,Attack,294,98,0,0,0,0
+ALL_WEEK,val,DDoS,Attack,19025,19025,0,0,0,30
+ALL_WEEK,val,DoS GoldenEye,Attack,1518,1518,9,0,0,8
+ALL_WEEK,val,DoS GoldenEye - Attempted,Attack,16,16,0,0,0,0
+ALL_WEEK,val,DoS Hulk,Attack,31794,31794,151,0,79,69
+ALL_WEEK,val,DoS Hulk - Attempted,Attack,115,115,0,0,0,0
+ALL_WEEK,val,DoS Slowhttptest,Attack,349,349,1,0,1,0
+ALL_WEEK,val,DoS Slowhttptest - Attempted,Attack,676,676,3,3,0,0
+ALL_WEEK,val,DoS slowloris,Attack,803,803,4,0,0,4
+ALL_WEEK,val,DoS slowloris - Attempted,Attack,347,347,1,1,0,0
+ALL_WEEK,val,FTP-Patator,Attack,795,795,0,0,0,2
+ALL_WEEK,val,FTP-Patator - Attempted,Attack,2,2,0,0,0,2
+ALL_WEEK,val,Infiltration,Attack,6,6,0,0,0,0
+ALL_WEEK,val,PortScan,Attack,31830,31830,0,54,0,0
+ALL_WEEK,val,SSH-Patator,Attack,596,596,0,0,0,1
+ALL_WEEK,val,SSH-Patator - Attempted,Attack,2,2,0,0,2,0
+ALL_WEEK,val,Web Attack - Brute Force,Attack,30,30,0,0,0,0
+ALL_WEEK,val,Web Attack - Brute Force - Attempted,Attack,243,243,0,0,1,0
+ALL_WEEK,val,Web Attack - Sql Injection,Attack,2,2,0,0,0,2
+ALL_WEEK,val,Web Attack - XSS,Attack,5,5,0,0,0,5
+ALL_WEEK,val,Web Attack - XSS - Attempted,Attack,130,130,0,0,0,0

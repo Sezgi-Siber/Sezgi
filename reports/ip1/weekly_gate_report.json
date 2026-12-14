@@ -1,0 +1,381 @@
+{
+  "days": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday"
+  ],
+  "s1_extractors": [
+    "extractor_a",
+    "extractor_b"
+  ],
+  "s2_weekly_match_rate_a": 0.7279017542520981,
+  "s2_weekly_match_rate_b": 0.9808240996109128,
+  "s2_weekly_passed": true,
+  "s3_weekly_verified_pair_count": 5254,
+  "s3_weekly_passed": true,
+  "s3_weekly_unbiased_test_verified_count": 1575,
+  "s4_contract_version": "1.0.0",
+  "s5_weekly_split_leakage_checked": true,
+  "s5_weekly_split_metadata": {
+    "split_ratios": [
+      0.6,
+      0.2,
+      0.2
+    ],
+    "session_gap_s": 5.0,
+    "random_seed": 42,
+    "input_hashes": {},
+    "total_groups": 2083032,
+    "multi_label_groups": 22,
+    "pilot_seen_groups_total": 1101,
+    "pilot_seen_groups_relocated_from_test": 109,
+    "pilot_seen_flows_in_test": 0,
+    "b_flow_counts_by_split": {
+      "train": 1260508,
+      "val": 420265,
+      "test": 420041
+    }
+  },
+  "pilot_inspected_flows_in_weekly_test": 0,
+  "wednesday_unseen_flows_in_weekly_test": 35399,
+  "distrinet_all_days_passed": true,
+  "distrinet_per_day": {
+    "monday": {
+      "passed": true,
+      "row_diff_ratio": 0.0003362483826452795,
+      "min_per_feature_agree": 0.9979220387706652,
+      "min_per_feature_name": "flow_iat_min",
+      "joint_feature_agree_rate": 0.9976151895735873
+    },
+    "tuesday": {
+      "passed": true,
+      "row_diff_ratio": 0.00023286284688802091,
+      "min_per_feature_agree": 0.9978971890045039,
+      "min_per_feature_name": "flow_iat_min",
+      "joint_feature_agree_rate": 0.997502717813325
+    },
+    "wednesday": {
+      "passed": true,
+      "row_diff_ratio": 0.00027778952008840953,
+      "min_per_feature_agree": 0.9978654853000403,
+      "min_per_feature_name": "flow_iat_min",
+      "joint_feature_agree_rate": 0.9970016109544906
+    },
+    "thursday": {
+      "passed": true,
+      "row_diff_ratio": 0.0008058106676086189,
+      "min_per_feature_agree": 0.997730345092597,
+      "min_per_feature_name": "flow_iat_min",
+      "joint_feature_agree_rate": 0.9971415064869004
+    },
+    "friday": {
+      "passed": true,
+      "row_diff_ratio": 0.000653386017904237,
+      "min_per_feature_agree": 0.9984725655600075,
+      "min_per_feature_name": "flow_iat_min",
+      "joint_feature_agree_rate": 0.9982606248960851
+    }
+  },
+  "weekly_verification_status_counts": {
+    "unverified": 2095560,
+    "verified_needs_review": 4384,
+    "verified_clean": 567,
+    "verified_b_error": 303
+  },
+  "weekly_verified_clean_reference_rows": 567,
+  "weekly_adjudication_by_sample_kind": {
+    "error_enriched": {
+      "both_correct": 106989,
+      "a_error": 13165,
+      "both_error_agree": 1510,
+      "b_error": 104,
+      "three_way_disagree": 68
+    },
+    "unbiased": {
+      "both_correct": 197845,
+      "a_error": 23987,
+      "both_error_agree": 2755,
+      "b_error": 219,
+      "three_way_disagree": 122
+    }
+  },
+  "weekly_features_exceeding_review_threshold": [
+    "fwd_act_data_pkts",
+    "init_bwd_win_byts"
+  ],
+  "per_day_gates": {
+    "monday": {
+      "day": "monday",
+      "s1_extractors": [
+        "extractor_a",
+        "extractor_b"
+      ],
+      "s2_match_rate_a": 0.6996573054699029,
+      "s2_match_rate_b": 0.9973422927835717,
+      "s2_cardinality": {
+        "one_to_one": 244988,
+        "one_b_to_many_a": 125512,
+        "many_b_to_one_a": 261,
+        "many_to_many": 0,
+        "unmatched_a_linked_fragments": 159157,
+        "unmatched_b_linked_fragments": 945,
+        "unmatched_a_only": 0,
+        "unmatched_b_only": 43
+      },
+      "s2_passed": true,
+      "s3_sampled_pair_count": 1050,
+      "s3_self_check_failed_count": 2,
+      "s3_verified_pair_count": 1048,
+      "s3_passed": true,
+      "s4_contract_version": "1.0.0",
+      "s5_split_leakage_checked": true,
+      "distrinet_gate_passed": true,
+      "distrinet_row_diff_ratio": 0.0003362483826452795,
+      "distrinet_min_per_feature_agree": 0.9979220387706652,
+      "distrinet_joint_feature_agree_rate": 0.9976151895735873,
+      "test_unbiased_sampled_count": 315,
+      "test_unbiased_count": 315,
+      "test_unbiased_passed": true,
+      "test_delta_exceed_achieved": 315,
+      "test_delta_exceed_shortfall": 0,
+      "sampled_appendix_audited": 50,
+      "features_needing_review": [
+        "init_bwd_win_byts",
+        "fwd_act_data_pkts"
+      ],
+      "pcap_scan_stats": {
+        "total_packets": 11709971,
+        "matched_packets": 29381,
+        "skipped_non_ipv4": 83479,
+        "skipped_fragments": 260,
+        "skipped_malformed": 0
+      },
+      "verification_status_counts": {
+        "unverified": 370701,
+        "verified_needs_review": 1009,
+        "verified_b_error": 25,
+        "verified_clean": 14
+      },
+      "all_pilot_gates_passed": true
+    },
+    "tuesday": {
+      "day": "tuesday",
+      "s1_extractors": [
+        "extractor_a",
+        "extractor_b"
+      ],
+      "s2_match_rate_a": 0.7197852471810329,
+      "s2_match_rate_b": 0.9967546886209134,
+      "s2_cardinality": {
+        "one_to_one": 218858,
+        "one_b_to_many_a": 101604,
+        "many_b_to_one_a": 496,
+        "many_to_many": 0,
+        "unmatched_a_linked_fragments": 124950,
+        "unmatched_b_linked_fragments": 1028,
+        "unmatched_a_only": 0,
+        "unmatched_b_only": 17
+      },
+      "s2_passed": true,
+      "s3_sampled_pair_count": 1054,
+      "s3_self_check_failed_count": 1,
+      "s3_verified_pair_count": 1053,
+      "s3_passed": true,
+      "s4_contract_version": "1.0.0",
+      "s5_split_leakage_checked": true,
+      "distrinet_gate_passed": true,
+      "distrinet_row_diff_ratio": 0.00023286284688802091,
+      "distrinet_min_per_feature_agree": 0.9978971890045039,
+      "distrinet_joint_feature_agree_rate": 0.997502717813325,
+      "test_unbiased_sampled_count": 315,
+      "test_unbiased_count": 315,
+      "test_unbiased_passed": true,
+      "test_delta_exceed_achieved": 315,
+      "test_delta_exceed_shortfall": 0,
+      "sampled_appendix_audited": 50,
+      "features_needing_review": [
+        "init_bwd_win_byts",
+        "fwd_act_data_pkts"
+      ],
+      "pcap_scan_stats": {
+        "total_packets": 11551954,
+        "matched_packets": 24642,
+        "skipped_non_ipv4": 82218,
+        "skipped_fragments": 266,
+        "skipped_malformed": 0
+      },
+      "verification_status_counts": {
+        "unverified": 320950,
+        "verified_needs_review": 1000,
+        "verified_b_error": 35,
+        "verified_clean": 18
+      },
+      "all_pilot_gates_passed": true
+    },
+    "wednesday": {
+      "day": "wednesday",
+      "s1_extractors": [
+        "extractor_a",
+        "extractor_b"
+      ],
+      "s2_match_rate_a": 0.6935382119032255,
+      "s2_match_rate_b": 0.9670618121941548,
+      "s2_cardinality": {
+        "one_to_one": 308809,
+        "one_b_to_many_a": 163418,
+        "many_b_to_one_a": 8116,
+        "many_to_many": 73,
+        "unmatched_a_linked_fragments": 212287,
+        "unmatched_b_linked_fragments": 16300,
+        "unmatched_a_only": 0,
+        "unmatched_b_only": 63
+      },
+      "s2_passed": true,
+      "s3_sampled_pair_count": 1050,
+      "s3_self_check_failed_count": 0,
+      "s3_verified_pair_count": 1050,
+      "s3_passed": true,
+      "s4_contract_version": "1.0.0",
+      "s5_split_leakage_checked": true,
+      "distrinet_gate_passed": true,
+      "distrinet_row_diff_ratio": 0.00027778952008840953,
+      "distrinet_min_per_feature_agree": 0.9978654853000403,
+      "distrinet_joint_feature_agree_rate": 0.9970016109544906,
+      "test_unbiased_sampled_count": 315,
+      "test_unbiased_count": 315,
+      "test_unbiased_passed": true,
+      "test_delta_exceed_achieved": 315,
+      "test_delta_exceed_shortfall": 0,
+      "sampled_appendix_audited": 50,
+      "features_needing_review": [
+        "init_bwd_win_byts",
+        "fwd_act_data_pkts"
+      ],
+      "pcap_scan_stats": {
+        "total_packets": 13788878,
+        "matched_packets": 18441,
+        "skipped_non_ipv4": 83323,
+        "skipped_fragments": 214,
+        "skipped_malformed": 0
+      },
+      "verification_status_counts": {
+        "unverified": 495729,
+        "verified_needs_review": 877,
+        "verified_b_error": 153,
+        "verified_clean": 20
+      },
+      "all_pilot_gates_passed": true
+    },
+    "thursday": {
+      "day": "thursday",
+      "s1_extractors": [
+        "extractor_a",
+        "extractor_b"
+      ],
+      "s2_match_rate_a": 0.7721709839705251,
+      "s2_match_rate_b": 0.9780140630519251,
+      "s2_cardinality": {
+        "one_to_one": 258114,
+        "one_b_to_many_a": 88936,
+        "many_b_to_one_a": 7351,
+        "many_to_many": 0,
+        "unmatched_a_linked_fragments": 104566,
+        "unmatched_b_linked_fragments": 7942,
+        "unmatched_a_only": 0,
+        "unmatched_b_only": 25
+      },
+      "s2_passed": true,
+      "s3_sampled_pair_count": 1054,
+      "s3_self_check_failed_count": 0,
+      "s3_verified_pair_count": 1054,
+      "s3_passed": true,
+      "s4_contract_version": "1.0.0",
+      "s5_split_leakage_checked": true,
+      "distrinet_gate_passed": true,
+      "distrinet_row_diff_ratio": 0.0008058106676086189,
+      "distrinet_min_per_feature_agree": 0.997730345092597,
+      "distrinet_joint_feature_agree_rate": 0.9971415064869004,
+      "test_unbiased_sampled_count": 315,
+      "test_unbiased_count": 315,
+      "test_unbiased_passed": true,
+      "test_delta_exceed_achieved": 315,
+      "test_delta_exceed_shortfall": 0,
+      "sampled_appendix_audited": 50,
+      "features_needing_review": [
+        "init_bwd_win_byts",
+        "fwd_act_data_pkts"
+      ],
+      "pcap_scan_stats": {
+        "total_packets": 9322025,
+        "matched_packets": 16969,
+        "skipped_non_ipv4": 81302,
+        "skipped_fragments": 94,
+        "skipped_malformed": 0
+      },
+      "verification_status_counts": {
+        "unverified": 361314,
+        "verified_needs_review": 816,
+        "verified_clean": 195,
+        "verified_b_error": 43
+      },
+      "all_pilot_gates_passed": true
+    },
+    "friday": {
+      "day": "friday",
+      "s1_extractors": [
+        "extractor_a",
+        "extractor_b"
+      ],
+      "s2_match_rate_a": 0.7592860910899311,
+      "s2_match_rate_b": 0.9745909493260816,
+      "s2_cardinality": {
+        "one_to_one": 385816,
+        "one_b_to_many_a": 145269,
+        "many_b_to_one_a": 2305,
+        "many_to_many": 603,
+        "unmatched_a_linked_fragments": 169290,
+        "unmatched_b_linked_fragments": 13874,
+        "unmatched_a_only": 0,
+        "unmatched_b_only": 48
+      },
+      "s2_passed": true,
+      "s3_sampled_pair_count": 1050,
+      "s3_self_check_failed_count": 1,
+      "s3_verified_pair_count": 1049,
+      "s3_passed": true,
+      "s4_contract_version": "1.0.0",
+      "s5_split_leakage_checked": true,
+      "distrinet_gate_passed": true,
+      "distrinet_row_diff_ratio": 0.000653386017904237,
+      "distrinet_min_per_feature_agree": 0.9984725655600075,
+      "distrinet_joint_feature_agree_rate": 0.9982606248960851,
+      "test_unbiased_sampled_count": 315,
+      "test_unbiased_count": 315,
+      "test_unbiased_passed": true,
+      "test_delta_exceed_achieved": 315,
+      "test_delta_exceed_shortfall": 0,
+      "sampled_appendix_audited": 50,
+      "features_needing_review": [
+        "init_bwd_win_byts",
+        "fwd_act_data_pkts"
+      ],
+      "pcap_scan_stats": {
+        "total_packets": 9997874,
+        "matched_packets": 14902,
+        "skipped_non_ipv4": 82194,
+        "skipped_fragments": 196,
+        "skipped_malformed": 0
+      },
+      "verification_status_counts": {
+        "unverified": 546866,
+        "verified_needs_review": 682,
+        "verified_clean": 320,
+        "verified_b_error": 47
+      },
+      "all_pilot_gates_passed": true
+    }
+  },
+  "all_weekly_gates_passed": true
+}

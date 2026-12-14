@@ -1,0 +1,20 @@
+{
+  "split_ratios": [
+    0.6,
+    0.2,
+    0.2
+  ],
+  "session_gap_s": 5.0,
+  "random_seed": 42,
+  "input_hashes": {},
+  "total_groups": 2083032,
+  "multi_label_groups": 22,
+  "pilot_seen_groups_total": 1101,
+  "pilot_seen_groups_relocated_from_test": 109,
+  "pilot_seen_flows_in_test": 0,
+  "b_flow_counts_by_split": {
+    "train": 1260508,
+    "val": 420265,
+    "test": 420041
+  }
+}

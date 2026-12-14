@@ -381,6 +381,7 @@ def main(argv: list[str] | None = None) -> int:
                     spec, cfg.flow_timeout_s, cfg.activity_timeout_s, csv_path
                 )
             )
+        write_provenance(cfg.reports_dir / f"{day}_extractor_provenance.json", provenance_records)
         write_provenance(cfg.reports_dir / "extractor_provenance.json", provenance_records)
         print("Extraction and provenance recording completed.")
         return 0

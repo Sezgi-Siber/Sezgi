@@ -1,0 +1,164 @@
+{
+  "days": {
+    "monday": [
+      {
+        "extractor_name": "extractor_a",
+        "repo_url": "https://github.com/ahlashkari/CICFlowMeter.git",
+        "commit_sha": "9d91f721cc3ef588f0d82ec0f19970660904812b",
+        "docker_image_id": "sha256:42673e1190a3d3351ff23bfd59b72fa77ac73a03d78f12326b56a484ac2e4ce8",
+        "java_version": "openjdk version \"1.8.0_514\"",
+        "patch_hashes": {
+          "apply_output_patches.py": "c8b732bdd4075937f225e254f5e86b8a3733ba4e52e0cb397945efc0bece9f9e",
+          "applied_patches.diff": "69adcd235291140dd97535c9cfd3c4152240c60f0558d689bac0ff34f7a3ac57"
+        },
+        "jar_sha256": "21437216b1d6fbbe9824c3ab9ca1727d364aaa81d3e0605a257d8847dec548e6",
+        "flow_timeout_s": 120,
+        "activity_timeout_s": 5,
+        "output_csv_sha256": "b5ff7afe1dbc10b261d20810ed49f8a841f2b9acec35a92bd269888041b7cc0b"
+      },
+      {
+        "extractor_name": "extractor_b",
+        "repo_url": "https://github.com/GintsEngelen/CICFlowMeter.git",
+        "commit_sha": "bdd9644d446a962dde63e44fc960d5523cf5a8f3",
+        "docker_image_id": "sha256:8ccb8ec9543cd6a314dc0fd9187de958c8eef7d8e7f658cd46e3acabb5051fc3",
+        "java_version": "openjdk version \"1.8.0_514\"",
+        "patch_hashes": {
+          "apply_output_patches.py": "c8b732bdd4075937f225e254f5e86b8a3733ba4e52e0cb397945efc0bece9f9e",
+          "applied_patches.diff": "5b4616973947103c90db3baad2502d1ac62b07340236f0ec5e3e4536e819deac"
+        },
+        "jar_sha256": "7e25ed900a6278aadd12f1a5fbf415fa52c1d4ec0d542dce1134e3bd5d6ce1f5",
+        "flow_timeout_s": 120,
+        "activity_timeout_s": 5,
+        "output_csv_sha256": "b6a4ca310e47bb05a50721f8b973ec169b0b4825e0905676b39c8187565c49ea"
+      }
+    ],
+    "tuesday": [
+      {
+        "extractor_name": "extractor_a",
+        "repo_url": "https://github.com/ahlashkari/CICFlowMeter.git",
+        "commit_sha": "9d91f721cc3ef588f0d82ec0f19970660904812b",
+        "docker_image_id": "sha256:42673e1190a3d3351ff23bfd59b72fa77ac73a03d78f12326b56a484ac2e4ce8",
+        "java_version": "openjdk version \"1.8.0_514\"",
+        "patch_hashes": {
+          "apply_output_patches.py": "c8b732bdd4075937f225e254f5e86b8a3733ba4e52e0cb397945efc0bece9f9e",
+          "applied_patches.diff": "69adcd235291140dd97535c9cfd3c4152240c60f0558d689bac0ff34f7a3ac57"
+        },
+        "jar_sha256": "21437216b1d6fbbe9824c3ab9ca1727d364aaa81d3e0605a257d8847dec548e6",
+        "flow_timeout_s": 120,
+        "activity_timeout_s": 5,
+        "output_csv_sha256": "c5086b5bd5d50558be6109da2d5f52679b0c7ec00f17eb205ab000e8ca22d297"
+      },
+      {
+        "extractor_name": "extractor_b",
+        "repo_url": "https://github.com/GintsEngelen/CICFlowMeter.git",
+        "commit_sha": "bdd9644d446a962dde63e44fc960d5523cf5a8f3",
+        "docker_image_id": "sha256:8ccb8ec9543cd6a314dc0fd9187de958c8eef7d8e7f658cd46e3acabb5051fc3",
+        "java_version": "openjdk version \"1.8.0_514\"",
+        "patch_hashes": {
+          "apply_output_patches.py": "c8b732bdd4075937f225e254f5e86b8a3733ba4e52e0cb397945efc0bece9f9e",
+          "applied_patches.diff": "5b4616973947103c90db3baad2502d1ac62b07340236f0ec5e3e4536e819deac"
+        },
+        "jar_sha256": "7e25ed900a6278aadd12f1a5fbf415fa52c1d4ec0d542dce1134e3bd5d6ce1f5",
+        "flow_timeout_s": 120,
+        "activity_timeout_s": 5,
+        "output_csv_sha256": "0404e1c1c5d8782c76ef256d36e951dab79be6598b88890ed6775ddbc4866d9d"
+      }
+    ],
+    "wednesday": [
+      {
+        "extractor_name": "extractor_a",
+        "repo_url": "https://github.com/ahlashkari/CICFlowMeter.git",
+        "commit_sha": "9d91f721cc3ef588f0d82ec0f19970660904812b",
+        "docker_image_id": "sha256:42673e1190a3d3351ff23bfd59b72fa77ac73a03d78f12326b56a484ac2e4ce8",
+        "java_version": "openjdk version \"1.8.0_514\"",
+        "patch_hashes": {
+          "apply_output_patches.py": "c8b732bdd4075937f225e254f5e86b8a3733ba4e52e0cb397945efc0bece9f9e",
+          "applied_patches.diff": "69adcd235291140dd97535c9cfd3c4152240c60f0558d689bac0ff34f7a3ac57"
+        },
+        "jar_sha256": "21437216b1d6fbbe9824c3ab9ca1727d364aaa81d3e0605a257d8847dec548e6",
+        "flow_timeout_s": 120,
+        "activity_timeout_s": 5,
+        "output_csv_sha256": "328c410fde2cb92db88544e839b7c59654f4356b2fe5988373993c7d6ac3b178"
+      },
+      {
+        "extractor_name": "extractor_b",
+        "repo_url": "https://github.com/GintsEngelen/CICFlowMeter.git",
+        "commit_sha": "bdd9644d446a962dde63e44fc960d5523cf5a8f3",
+        "docker_image_id": "sha256:8ccb8ec9543cd6a314dc0fd9187de958c8eef7d8e7f658cd46e3acabb5051fc3",
+        "java_version": "openjdk version \"1.8.0_514\"",
+        "patch_hashes": {
+          "apply_output_patches.py": "c8b732bdd4075937f225e254f5e86b8a3733ba4e52e0cb397945efc0bece9f9e",
+          "applied_patches.diff": "5b4616973947103c90db3baad2502d1ac62b07340236f0ec5e3e4536e819deac"
+        },
+        "jar_sha256": "7e25ed900a6278aadd12f1a5fbf415fa52c1d4ec0d542dce1134e3bd5d6ce1f5",
+        "flow_timeout_s": 120,
+        "activity_timeout_s": 5,
+        "output_csv_sha256": "976c0037767a6285d10de1815f95c1228254341c8706e57388351200cf1a1056"
+      }
+    ],
+    "thursday": [
+      {
+        "extractor_name": "extractor_a",
+        "repo_url": "https://github.com/ahlashkari/CICFlowMeter.git",
+        "commit_sha": "9d91f721cc3ef588f0d82ec0f19970660904812b",
+        "docker_image_id": "sha256:42673e1190a3d3351ff23bfd59b72fa77ac73a03d78f12326b56a484ac2e4ce8",
+        "java_version": "openjdk version \"1.8.0_514\"",
+        "patch_hashes": {
+          "apply_output_patches.py": "c8b732bdd4075937f225e254f5e86b8a3733ba4e52e0cb397945efc0bece9f9e",
+          "applied_patches.diff": "69adcd235291140dd97535c9cfd3c4152240c60f0558d689bac0ff34f7a3ac57"
+        },
+        "jar_sha256": "21437216b1d6fbbe9824c3ab9ca1727d364aaa81d3e0605a257d8847dec548e6",
+        "flow_timeout_s": 120,
+        "activity_timeout_s": 5,
+        "output_csv_sha256": "af2bebbe90ac2e102f0dfa3e24eb797ca0a17eab4da459170f23f73e6df06745"
+      },
+      {
+        "extractor_name": "extractor_b",
+        "repo_url": "https://github.com/GintsEngelen/CICFlowMeter.git",
+        "commit_sha": "bdd9644d446a962dde63e44fc960d5523cf5a8f3",
+        "docker_image_id": "sha256:8ccb8ec9543cd6a314dc0fd9187de958c8eef7d8e7f658cd46e3acabb5051fc3",
+        "java_version": "openjdk version \"1.8.0_514\"",
+        "patch_hashes": {
+          "apply_output_patches.py": "c8b732bdd4075937f225e254f5e86b8a3733ba4e52e0cb397945efc0bece9f9e",
+          "applied_patches.diff": "5b4616973947103c90db3baad2502d1ac62b07340236f0ec5e3e4536e819deac"
+        },
+        "jar_sha256": "7e25ed900a6278aadd12f1a5fbf415fa52c1d4ec0d542dce1134e3bd5d6ce1f5",
+        "flow_timeout_s": 120,
+        "activity_timeout_s": 5,
+        "output_csv_sha256": "3ae698ba38887e34d857bcc7b0201f32193b649f48c88556c9368b3acf3cb1ed"
+      }
+    ],
+    "friday": [
+      {
+        "extractor_name": "extractor_a",
+        "repo_url": "https://github.com/ahlashkari/CICFlowMeter.git",
+        "commit_sha": "9d91f721cc3ef588f0d82ec0f19970660904812b",
+        "docker_image_id": "sha256:42673e1190a3d3351ff23bfd59b72fa77ac73a03d78f12326b56a484ac2e4ce8",
+        "java_version": "openjdk version \"1.8.0_514\"",
+        "patch_hashes": {
+          "apply_output_patches.py": "c8b732bdd4075937f225e254f5e86b8a3733ba4e52e0cb397945efc0bece9f9e",
+          "applied_patches.diff": "69adcd235291140dd97535c9cfd3c4152240c60f0558d689bac0ff34f7a3ac57"
+        },
+        "jar_sha256": "21437216b1d6fbbe9824c3ab9ca1727d364aaa81d3e0605a257d8847dec548e6",
+        "flow_timeout_s": 120,
+        "activity_timeout_s": 5,
+        "output_csv_sha256": "770d11833b04c588f3bd6b3453b443acf032a1794dd10340ae26d64da73047cb"
+      },
+      {
+        "extractor_name": "extractor_b",
+        "repo_url": "https://github.com/GintsEngelen/CICFlowMeter.git",
+        "commit_sha": "bdd9644d446a962dde63e44fc960d5523cf5a8f3",
+        "docker_image_id": "sha256:8ccb8ec9543cd6a314dc0fd9187de958c8eef7d8e7f658cd46e3acabb5051fc3",
+        "java_version": "openjdk version \"1.8.0_514\"",
+        "patch_hashes": {
+          "apply_output_patches.py": "c8b732bdd4075937f225e254f5e86b8a3733ba4e52e0cb397945efc0bece9f9e",
+          "applied_patches.diff": "5b4616973947103c90db3baad2502d1ac62b07340236f0ec5e3e4536e819deac"
+        },
+        "jar_sha256": "7e25ed900a6278aadd12f1a5fbf415fa52c1d4ec0d542dce1134e3bd5d6ce1f5",
+        "flow_timeout_s": 120,
+        "activity_timeout_s": 5,
+        "output_csv_sha256": "d6b754b5203cb81370217c444b0d14b4592ace3d8c481817ae3383e2e0ec2e1c"
+      }
+    ]
+  }
+}
