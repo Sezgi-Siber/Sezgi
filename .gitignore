@@ -13,6 +13,11 @@ data/archive/
 *.pcapng
 *.parquet
 
+# Trained binary model bundles (manifests/reports stay tracked under reports/)
+models/
+*.joblib
+*.ubj
+
 # Docker temporary build clones
 docker/cicflowmeter/build/
 
