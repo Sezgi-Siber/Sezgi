@@ -45,17 +45,17 @@ def _candidate_grids(model_name: str, fast_smoke: bool) -> list[dict[str, Any]]:
         return [{"C": 1.0}] if fast_smoke else [{"C": 0.1}, {"C": 1.0}, {"C": 10.0}]
     if model_name == "random_forest":
         if fast_smoke:
-            return [{"n_estimators": 20, "max_depth": 8, "min_samples_leaf": 2}]
+            return [{"n_estimators": 20, "max_depth": 8, "min_samples_leaf": 2, "max_samples": None}]
         return [
-            {"n_estimators": 150, "max_depth": 16, "min_samples_leaf": 5},
-            {"n_estimators": 200, "max_depth": 24, "min_samples_leaf": 2},
+            {"n_estimators": 100, "max_depth": 18, "min_samples_leaf": 5, "max_samples": 0.4},
+            {"n_estimators": 150, "max_depth": 24, "min_samples_leaf": 2, "max_samples": 0.4},
         ]
     if model_name == "xgboost":
         if fast_smoke:
             return [{"n_estimators": 20, "max_depth": 4, "learning_rate": 0.1}]
         return [
-            {"n_estimators": 250, "max_depth": 6, "learning_rate": 0.1},
-            {"n_estimators": 300, "max_depth": 8, "learning_rate": 0.05},
+            {"n_estimators": 200, "max_depth": 6, "learning_rate": 0.1},
+            {"n_estimators": 250, "max_depth": 8, "learning_rate": 0.05},
         ]
     raise ValueError(f"Unknown model_name '{model_name}'.")
 
@@ -67,14 +67,14 @@ def _build_estimator(
     params: dict[str, Any],
     seed: int,
     y_train: np.ndarray,
-    n_jobs: int = 6,
+    n_jobs: int = -1,
 ) -> Any:
     if model_name == "logistic_regression":
         return LogisticRegression(
             C=float(params["C"]),
             class_weight="balanced",
             solver="lbfgs",
-            max_iter=500,
+            max_iter=300,
             random_state=seed,
         )
     if model_name == "random_forest":
@@ -82,6 +82,7 @@ def _build_estimator(
             n_estimators=int(params["n_estimators"]),
             max_depth=params["max_depth"],
             min_samples_leaf=int(params["min_samples_leaf"]),
+            max_samples=params.get("max_samples"),
             class_weight="balanced_subsample",
             n_jobs=n_jobs,
             random_state=seed,
@@ -131,8 +132,9 @@ def train_reference_model(
     seed: int,
     provenance: dict[str, Any],
     label_policy: str = "P1",
-    n_jobs: int = 6,
+    n_jobs: int = -1,
     fast_smoke: bool = False,
+    fixed_params: dict[str, Any] | None = None,
 ) -> ModelBundle:
     """Train, select hyperparameters on val_select, and calibrate strictly on val_calib (zero test leakage)."""
     t0 = time.perf_counter()
@@ -158,7 +160,8 @@ def train_reference_model(
     best_params: dict[str, Any] = {}
     best_vs_metrics: dict[str, Any] = {}
 
-    for cand in _candidate_grids(model_name, fast_smoke=fast_smoke):
+    grid = [fixed_params] if fixed_params is not None else _candidate_grids(model_name, fast_smoke=fast_smoke)
+    for cand in grid:
         est = _build_estimator(model_name, task, n_classes, cand, seed, y_train, n_jobs=n_jobs)
         if sample_weight is not None:
             est.fit(X_train, y_train, sample_weight=sample_weight)
