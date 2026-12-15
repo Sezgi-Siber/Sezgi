@@ -66,13 +66,22 @@ def partition_val_split(
 def attach_four_way_split(
     dataset_df: pd.DataFrame,
     val_partition_df: pd.DataFrame,
+    group_col: str = "weekly_group_id",
 ) -> pd.DataFrame:
-    """Attach four_way_split column ('train', 'val_select', 'val_calib', 'test') to dataset_df."""
-    val_map = val_partition_df.set_index("weekly_pair_id")["val_subsplit"]
+    """Attach four_way_split column ('train', 'val_select', 'val_calib', 'test') to dataset_df.
+
+    Maps via session group_col (not weekly_pair_id, which may be null for unmatched B flows)
+    and verifies every session group maps uniquely to a single val_subsplit.
+    """
+    grp_dedup = val_partition_df[[group_col, "val_subsplit"]].drop_duplicates()
+    if grp_dedup[group_col].duplicated().any():
+        raise ValueError("Inconsistent val_partition_df: a session group maps to multiple val_subsplits.")
+    val_map = grp_dedup.set_index(group_col)["val_subsplit"]
+
     out = dataset_df.copy()
     four_way = out["weekly_split"].astype(str).copy()
     is_val = four_way == "val"
-    mapped = out.loc[is_val, "weekly_pair_id"].map(val_map)
+    mapped = out.loc[is_val, group_col].map(val_map)
     if mapped.isna().any():
         raise ValueError(f"{int(mapped.isna().sum())} validation rows missing from val_partition_df.")
     four_way.loc[is_val] = mapped.astype(str)
