@@ -197,34 +197,48 @@ def run_reference_training(
         for task in tasks:
             class_names = ("Benign", "Attack") if task == "binary" else mc_families
             for model_name in models:
+                tuned_params: dict[str, Any] | None = None
                 for seed in seeds:
                     bundle_dir = models_dir / task / fset / model_name / f"seed_{seed}"
-                    provenance = {
-                        "label_source": cfg.label_source,
-                        "extractor_version": cfg.extractor_version,
-                        "dataset_version": cfg.dataset_version,
-                        "config_hash": cfg.config_hash,
-                        "split_manifest_sha256": split_sha,
-                    }
-                    bundle = train_reference_model(
-                        model_name=model_name,
-                        task=task,
-                        feature_set=fset,
-                        feature_names=feat_cols,
-                        class_names=class_names,
-                        train_df=tr,
-                        val_select_df=vs,
-                        val_calib_df=vc,
-                        seed=seed,
-                        provenance=provenance,
-                        label_policy=cfg.label_policy,
-                        n_jobs=n_jobs,
-                        fast_smoke=fast_smoke,
-                    )
-                    save_model_bundle(bundle, bundle_dir)
-
-                    # Reload from disk to prove bundle reloadability on every run
-                    reloaded = load_model_bundle(bundle_dir)
+                    manifest_path = bundle_dir / "bundle_manifest.json"
+                    if manifest_path.exists():
+                        reloaded = load_model_bundle(bundle_dir)
+                        if tuned_params is None:
+                            tuned_params = dict(reloaded.manifest["hyperparameters"])
+                        print(f"[SKIP-RELOAD] {task}/{fset}/{model_name}/seed_{seed}", flush=True)
+                    else:
+                        provenance = {
+                            "label_source": cfg.label_source,
+                            "extractor_version": cfg.extractor_version,
+                            "dataset_version": cfg.dataset_version,
+                            "config_hash": cfg.config_hash,
+                            "split_manifest_sha256": split_sha,
+                        }
+                        bundle = train_reference_model(
+                            model_name=model_name,
+                            task=task,
+                            feature_set=fset,
+                            feature_names=feat_cols,
+                            class_names=class_names,
+                            train_df=tr,
+                            val_select_df=vs,
+                            val_calib_df=vc,
+                            seed=seed,
+                            provenance=provenance,
+                            label_policy=cfg.label_policy,
+                            n_jobs=n_jobs,
+                            fast_smoke=fast_smoke,
+                            fixed_params=tuned_params,
+                        )
+                        save_model_bundle(bundle, bundle_dir)
+                        reloaded = load_model_bundle(bundle_dir)
+                        if tuned_params is None:
+                            tuned_params = dict(reloaded.manifest["hyperparameters"])
+                        print(
+                            f"[TRAINED] {task}/{fset}/{model_name}/seed_{seed} "
+                            f"({reloaded.manifest['train_seconds']:.1f}s, params={tuned_params})",
+                            flush=True,
+                        )
                     test_m = evaluate_bundle_on_split(reloaded, te)
 
                     cm_path = cm_dir / f"{task}_{fset}_{model_name}_seed{seed}.json"
