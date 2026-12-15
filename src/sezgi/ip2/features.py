@@ -221,7 +221,8 @@ def summarize_feature_mask_availability(
 
     b_ve = verified_errors_df[verified_errors_df["extractor"] == "extractor_b"].copy()
     if split_col not in b_ve.columns:
-        pid_to_split = dataset_df.set_index("weekly_pair_id")[split_col]
+        valid_pids = dataset_df.dropna(subset=["weekly_pair_id"]).drop_duplicates(subset=["weekly_pair_id"])
+        pid_to_split = valid_pids.set_index("weekly_pair_id")[split_col]
         b_ve[split_col] = b_ve["weekly_pair_id"].map(pid_to_split)
 
     rows: list[dict] = []
