@@ -1,0 +1,79 @@
+"""CLI entry point for SEZGI IP2 pipeline (prepare-splits, train-models, run-injections, reports)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from sezgi.ip2.config import load_ip2_config
+from sezgi.ip2.experiments import (
+    generate_observational_e2_e6_report,
+    prepare_ip2_artifacts,
+    run_injection_evaluation,
+    run_reference_training,
+    run_verified_clean_control_audit,
+)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="python -m sezgi.ip2", description="SEZGI IP2 Pipeline CLI")
+    p.add_argument("--config", type=Path, default=Path("configs/ip2.yaml"))
+    sub = p.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("prepare-splits", help="Partition val into val_select/val_calib and run pre-training audits")
+
+    t = sub.add_parser("train-models", help="Train, calibrate, and bundle LR/RF/XGBoost reference models")
+    t.add_argument("--tasks", nargs="+", default=None)
+    t.add_argument("--feature-sets", nargs="+", default=None)
+    t.add_argument("--models", nargs="+", default=None)
+    t.add_argument("--seeds", nargs="+", type=int, default=None)
+    t.add_argument("--fast-smoke", action="store_true")
+    t.add_argument("--sample-limit", type=int, default=None)
+    t.add_argument("--n-jobs", type=int, default=6)
+
+    inj = sub.add_parser("run-injections", help="Evaluate fixed reference models across 960 injection scenarios")
+    inj.add_argument("--model-seed", type=int, default=42)
+    inj.add_argument("--max-scenarios", type=int, default=None)
+
+    ctrl = sub.add_parser("audit-control-subset", help="Evaluate 567 verified_clean control subset")
+    ctrl.add_argument("--model-seed", type=int, default=42)
+
+    sub.add_parser("report-observational-e2-e6", help="Generate observational E2/E6 markdown report")
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    cfg = load_ip2_config(args.config)
+
+    if args.command == "prepare-splits":
+        res = prepare_ip2_artifacts(cfg)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+    elif args.command == "train-models":
+        df = run_reference_training(
+            cfg,
+            tasks=args.tasks,
+            feature_sets=args.feature_sets,
+            models=args.models,
+            seeds=args.seeds,
+            fast_smoke=args.fast_smoke,
+            sample_limit=args.sample_limit,
+            n_jobs=args.n_jobs,
+        )
+        print(df.to_string(index=False))
+    elif args.command == "run-injections":
+        df = run_injection_evaluation(cfg, model_seed=args.model_seed, max_scenarios=args.max_scenarios)
+        print(f"Completed {len(df)} injection evaluation rows.")
+    elif args.command == "audit-control-subset":
+        df = run_verified_clean_control_audit(cfg, model_seed=args.model_seed)
+        print(f"Completed {len(df)} verified_clean control evaluation rows.")
+    elif args.command == "report-observational-e2-e6":
+        out = generate_observational_e2_e6_report(cfg)
+        print(f"Wrote observational E2/E6 report: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
