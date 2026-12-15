@@ -1,0 +1,76 @@
+# SEZGI IP2 Configuration — Controlled Error Injection & Reference Models
+# Binding reference: 2209A_SON_YUKLENECEK.pdf & docs/design/ip2_design.md
+version: "1.0.0"
+
+provenance:
+  label_source: "ip1_wtmc2021_deterministic"
+  extractor_version: "GintsEngelen/CICFlowMeter@bdd9644d446a962dde63e44fc960d5523cf5a8f3"
+  dataset_version: "cicids2017_weekly_b_centric_v1.0"
+
+seeds:
+  - 42
+  - 123
+  - 2026
+  - 3407
+  - 7777
+
+label_policy: "P1"
+optional_sensitivity_policies:
+  - "P2"
+  - "P3"
+
+feature_sets:
+  - "without_ports"
+  - "with_ports"
+
+tasks:
+  - "binary"
+  - "multiclass"
+
+models:
+  - "logistic_regression"
+  - "random_forest"
+  - "xgboost"
+
+validation:
+  select_ratio: 0.5
+  group_col: "weekly_group_id"
+  time_col: "start_epoch_us"
+
+injection:
+  error_types:
+    - "E1"
+    - "E3"
+    - "E4"
+    - "E5"
+  observational_only_types:
+    - "E2"
+    - "E6"
+  rates:
+    - 0.01
+    - 0.05
+    - 0.10
+    - 0.20
+  severities:
+    - "low"
+    - "medium"
+    - "high"
+  modes:
+    - "raw"
+    - "physically_consistent"
+  arities:
+    - "single"
+    - "multi"
+
+paths:
+  feature_contract: "contracts/feature_contract.yaml"
+  label_contract: "contracts/label_contract.yaml"
+  weekly_dataset: "data/processed/weekly/weekly_b_centric_dataset.parquet"
+  verified_clean_reference: "data/processed/weekly/weekly_verified_clean_reference.parquet"
+  verified_errors: "data/processed/weekly/weekly_verified_errors.parquet"
+  unmatched_a_e2: "data/processed/weekly/weekly_unmatched_a_e2.parquet"
+  split_manifest: "data/splits/weekly_split_manifest.csv.gz"
+  val_partition: "data/splits/ip2_val_partition.parquet"
+  raw_cns2022_glob: "data/raw/*/*.csv"
+  models_dir: "models/ip2"
+  reports_dir: "reports/ip2"
