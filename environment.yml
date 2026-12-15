@@ -14,3 +14,8 @@ dependencies:
   - requests>=2.31
   - pip:
       - dpkt>=1.9.8
+      - scikit-learn==1.6.1
+      - xgboost==2.1.4
+      - scipy==1.15.2
+      - matplotlib==3.10.1
+      - joblib==1.4.2
