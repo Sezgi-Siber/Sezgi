@@ -13,13 +13,14 @@ def partition_val_split(
     group_col: str = "weekly_group_id",
     time_col: str = "start_epoch_us",
     select_ratio: float = 0.5,
+    strata_col: str | None = "label_multiclass",
 ) -> pd.DataFrame:
     """Partition the validation split chronologically by session group into val_select and val_calib.
 
-    Guarantees:
-    - Zero session group overlap between val_select and val_calib.
-    - Within each day, every group in val_select starts no later than any group in val_calib.
-    - Deterministic across runs (tie-broken by group_col string order).
+    Stratifies chronologically per (day, group_primary_class) when strata_col is present so
+    single-window attack families (DDoS, Bot, WebAttack, Infiltration) appear in BOTH
+    val_select and val_calib while preserving 100% session-group disjointness and within-window
+    chronological order.
     """
     required = {"weekly_pair_id", group_col, time_col, "day"}
     missing = required - set(val_df.columns)
@@ -28,27 +29,46 @@ def partition_val_split(
     if not (0.0 < select_ratio < 1.0):
         raise ValueError(f"select_ratio must be in (0, 1), got {select_ratio}")
 
-    group_meta = (
-        val_df.groupby(["day", group_col], as_index=False)
-        .agg(group_start_us=(time_col, "min"), group_size=("weekly_pair_id", "size"))
-        .sort_values(["day", "group_start_us", group_col], kind="mergesort")
-        .reset_index(drop=True)
-    )
+    use_strata = strata_col is not None and strata_col in val_df.columns
+    if use_strata:
+        # Assign each session group a single deterministic primary class (first non-Benign if mixed, else Benign)
+        def _group_stratum(s: pd.Series) -> str:
+            non_ben = s[s != "Benign"]
+            return str(non_ben.iloc[0]) if len(non_ben) > 0 else "Benign"
+
+        group_meta = (
+            val_df.groupby(["day", group_col], as_index=False)
+            .agg(
+                group_start_us=(time_col, "min"),
+                group_size=("weekly_pair_id", "size"),
+                group_stratum=(strata_col, _group_stratum),
+            )
+            .sort_values(["day", "group_stratum", "group_start_us", group_col], kind="mergesort")
+            .reset_index(drop=True)
+        )
+        partition_keys = ["day", "group_stratum"]
+    else:
+        group_meta = (
+            val_df.groupby(["day", group_col], as_index=False)
+            .agg(group_start_us=(time_col, "min"), group_size=("weekly_pair_id", "size"))
+            .sort_values(["day", "group_start_us", group_col], kind="mergesort")
+            .reset_index(drop=True)
+        )
+        partition_keys = ["day"]
 
     group_assignments: dict[str, str] = {}
-    for _, day_groups in group_meta.groupby("day", sort=True):
-        cum_flows = day_groups["group_size"].cumsum().to_numpy()
-        total_day_flows = int(cum_flows[-1])
-        cutoff = select_ratio * total_day_flows
-        # Ensure both subsplits receive at least 1 group whenever day has >= 2 groups
-        n_groups = len(day_groups)
+    for _, stratum_groups in group_meta.groupby(partition_keys, sort=True):
+        cum_flows = stratum_groups["group_size"].cumsum().to_numpy()
+        total_flows = int(cum_flows[-1])
+        cutoff = select_ratio * total_flows
+        n_groups = len(stratum_groups)
         n_select = int(np.searchsorted(cum_flows, cutoff, side="right"))
         if n_groups >= 2:
             n_select = max(1, min(n_groups - 1, n_select))
         else:
             n_select = 1
 
-        gids = day_groups[group_col].astype(str).tolist()
+        gids = stratum_groups[group_col].astype(str).tolist()
         for idx, gid in enumerate(gids):
             group_assignments[gid] = "val_select" if idx < n_select else "val_calib"
 
