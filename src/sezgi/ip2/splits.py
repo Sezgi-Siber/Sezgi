@@ -31,17 +31,16 @@ def partition_val_split(
 
     use_strata = strata_col is not None and strata_col in val_df.columns
     if use_strata:
-        # Assign each session group a single deterministic primary class (first non-Benign if mixed, else Benign)
-        def _group_stratum(s: pd.Series) -> str:
-            non_ben = s[s != "Benign"]
-            return str(non_ben.iloc[0]) if len(non_ben) > 0 else "Benign"
-
+        # Vectorized primary class per session group: prefer non-Benign if a group has mixed labels
+        tmp = val_df[["day", group_col, time_col, strata_col]].copy()
+        tmp["_is_benign"] = (tmp[strata_col].astype(str) == "Benign").astype(np.int8)
+        tmp = tmp.sort_values(["day", group_col, "_is_benign", time_col], kind="mergesort")
         group_meta = (
-            val_df.groupby(["day", group_col], as_index=False)
+            tmp.groupby(["day", group_col], as_index=False, sort=False)
             .agg(
                 group_start_us=(time_col, "min"),
-                group_size=("weekly_pair_id", "size"),
-                group_stratum=(strata_col, _group_stratum),
+                group_size=(time_col, "size"),
+                group_stratum=(strata_col, "first"),
             )
             .sort_values(["day", "group_stratum", "group_start_us", group_col], kind="mergesort")
             .reset_index(drop=True)
