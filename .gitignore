@@ -14,7 +14,7 @@ data/archive/
 *.parquet
 
 # Trained binary model bundles (manifests/reports stay tracked under reports/)
-models/
+/models/
 *.joblib
 *.ubj
 
