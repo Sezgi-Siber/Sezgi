@@ -1,0 +1,121 @@
+"""Unit tests for leakage-free preprocessor, metrics (Heartbleed policy), calibration, and bundles."""
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from sezgi.ip2.models.bundle import load_model_bundle, save_model_bundle
+from sezgi.ip2.models.metrics import compute_binary_metrics, compute_multiclass_metrics
+from sezgi.ip2.models.preprocess import FlowPreprocessor
+from sezgi.ip2.models.train import train_reference_model
+
+
+def _make_mini_dataset(n: int = 180) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    rng = np.random.default_rng(42)
+    cols = ["flow_duration", "tot_fwd_pkts", "tot_bwd_pkts", "flow_byts_s", "protocol"]
+    frames = []
+    for split_name, size, include_hb in [
+        ("train", 90, True),
+        ("val_select", 30, False),
+        ("val_calib", 30, False),
+        ("test", 30, False),
+    ]:
+        data = {
+            "flow_duration": rng.uniform(100.0, 50000.0, size=size),
+            "tot_fwd_pkts": rng.integers(1, 20, size=size).astype(float),
+            "tot_bwd_pkts": rng.integers(0, 15, size=size).astype(float),
+            "flow_byts_s": rng.uniform(10.0, 10000.0, size=size),
+            "protocol": rng.choice([6, 17, 0], size=size),
+        }
+        df = pd.DataFrame(data)
+        # Inject one NaN and one Inf in train to test finite sanitization
+        if split_name == "train":
+            df.loc[0, "flow_byts_s"] = np.inf
+            df.loc[1, "flow_byts_s"] = np.nan
+        y_multi = np.array(["Benign"] * (size // 2) + ["DoS"] * (size - size // 2), dtype=object)
+        if include_hb:
+            y_multi[-3:] = "Heartbleed"
+        # Add mild signal so models learn
+        df.loc[y_multi != "Benign", "tot_fwd_pkts"] += 25.0
+        df["label_multiclass"] = y_multi
+        df["label_binary"] = np.where(y_multi == "Benign", "Benign", "Attack")
+        frames.append(df)
+    return tuple(frames)  # type: ignore[return-value]
+
+
+def test_preprocessor_fits_only_on_train_and_handles_inf_nan():
+    tr, vs, vc, te = _make_mini_dataset()
+    feat_cols = ["flow_duration", "tot_fwd_pkts", "tot_bwd_pkts", "flow_byts_s", "protocol"]
+    prep = FlowPreprocessor(feature_names=feat_cols, scale_numeric=True)
+    X_tr = prep.fit_transform(tr)
+    X_te = prep.transform(te)
+    assert X_tr.dtype == np.float32
+    assert X_te.dtype == np.float32
+    assert np.isfinite(X_tr).all()
+    assert np.isfinite(X_te).all()
+    assert X_tr.shape[1] == X_te.shape[1]
+
+
+def test_multiclass_metrics_flags_heartbleed_zero_test_support_cleanly():
+    classes = ("Benign", "DoS", "Heartbleed")
+    y_true = np.array([0, 0, 1, 1])
+    y_pred = np.array([0, 0, 1, 1])
+    y_prob = np.array(
+        [
+            [0.9, 0.08, 0.02],
+            [0.85, 0.10, 0.05],
+            [0.10, 0.88, 0.02],
+            [0.05, 0.90, 0.05],
+        ]
+    )
+    m = compute_multiclass_metrics(y_true, y_pred, y_prob, class_names=classes, zero_test_support_classes=("Heartbleed",))
+    assert m["macro_f1_supported"] == pytest.approx(1.0)
+    assert m["macro_f1_all9"] == pytest.approx(2.0 / 3.0)
+    assert m["weighted_f1"] == pytest.approx(1.0)
+    hb = m["per_class"]["Heartbleed"]
+    assert hb["support"] == 0
+    assert hb["zero_test_support"] is True
+    assert hb["performance_status"] == "unmeasurable_zero_test_support"
+
+
+@pytest.mark.parametrize("model_name", ["logistic_regression", "random_forest", "xgboost"])
+@pytest.mark.parametrize("task", ["binary", "multiclass"])
+def test_train_calibrate_save_load_all_models_and_tasks(tmp_path: Path, model_name: str, task: str):
+    tr, vs, vc, te = _make_mini_dataset()
+    feat_cols = ["flow_duration", "tot_fwd_pkts", "tot_bwd_pkts", "flow_byts_s", "protocol"]
+    class_names = ("Benign", "Attack") if task == "binary" else ("Benign", "DoS", "Heartbleed")
+
+    bundle = train_reference_model(
+        model_name=model_name,
+        task=task,
+        feature_set="without_ports",
+        feature_names=feat_cols,
+        class_names=class_names,
+        train_df=tr,
+        val_select_df=vs,
+        val_calib_df=vc,
+        seed=42,
+        provenance={"label_source": "ip1_wtmc2021_deterministic", "extractor_version": "bdd9644"},
+        fast_smoke=True,
+    )
+
+    bundle_dir = tmp_path / task / model_name / "seed_42"
+    save_model_bundle(bundle, bundle_dir)
+    loaded = load_model_bundle(bundle_dir)
+
+    p1 = bundle.predict_proba(te)
+    p2 = loaded.predict_proba(te)
+    assert np.allclose(p1, p2, atol=1e-5)
+    assert loaded.manifest["task"] == task
+    assert loaded.manifest["label_policy"] == "P1"
+    assert loaded.manifest["seed"] == 42
+    assert "calibration_method" in loaded.manifest
+    assert "uncalibratable_classes" in loaded.manifest
+
+    if task == "binary":
+        bm = compute_binary_metrics((te["label_binary"] == "Attack").astype(int).to_numpy(), (p2[:, 1] >= 0.5).astype(int), p2[:, 1])
+        assert 0.0 <= bm["macro_f1"] <= 1.0
+        assert 0.0 <= bm["fpr"] <= 1.0
+        assert 0.0 <= bm["fnr"] <= 1.0
