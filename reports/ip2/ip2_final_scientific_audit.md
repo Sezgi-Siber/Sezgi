@@ -1,5 +1,11 @@
 # İP2 Bağımsız Bilimsel Sonuç Denetimi Raporu (`ip2_final_scientific_audit.md`)
 
+> [!NOTE]
+> **Seçenek A Sonrası Kapanış Güncellemesi (16 Aralık 2026):** Bu belge, Seçenek A öncesindeki `HEAD = a3243a8` (`98/98` test, `Conditional Go`) tarihsel bağımsız denetim anlık görüntüsünü değiştirmeden korur. Önerilen **Seçenek A** tamamlaması (`104/104` test) gerçekleştirilmiş olup güncel, bağlayıcı sonuçlar aşağıdaki kapanış paketinde yer almaktadır:
+> - **3-Kol Ayrıştırma (`RAW` / `CAL-DEFAULT` / `CAL-MAPPED`) & Kesin Tie-Break Doğrulaması (`0 / 8.808.885`):** `reports/ip2/ip2_raw_calibration_control_report.md`
+> - **Oturum-Kümelenmiş Bootstrap + Holm Düzeltmesi, `EXP-2E (n=105)` ve `71.657` vs `71.668` 11 Kayıtlık Uzlaştırma:** `reports/ip2/ip2_clustered_statistical_audit.md` *(Bu belgenin Bölüm 2.3, 3.3 ve 3.4'ündeki ön $df=4$ / $n=960$ $p$-değerlerinin yerini alır.)*
+> - **Nihai `Go` Kapanış Hükmü ve İP3/İP4 Devir Kuralları:** `reports/ip2/ip2_closure_report.md`
+
 - **Denetim Tarihi:** 16 Aralık 2026
 - **Denetlenen Sürüm:** `ip2` branch (`HEAD = a3243a8`, `origin/ip2` ile senkronize)
 - **Denetim Kapsamı:** Mevcut kod, model paketleri (`90` model), `EXP-2D` (`28.800` inference), `EXP-2E` (`5.760` inference), etiket/bölme denetim çıktıları ve İP2 kapanış belgeleri üzerinde **salt-okunur, bağımsız bilimsel sonuç denetimi**. Hiçbir mevcut kod, model, veri kümesi veya deney çıktısı değiştirilmemiştir.
