@@ -20,7 +20,7 @@ def test_load_label_contract_covers_all_25_labels_and_9_families():
     contract = load_label_contract(CONTRACT_PATH)
     assert isinstance(contract, LabelContract)
     assert contract.fail_on_unmapped is True
-    assert contract.active_policy_default in {"P1", "P1-WTMC2021"}
+    assert contract.active_policy_default == "P1-CNS2022"
     assert len(contract.raw_label_mappings) == 25
     assert len(contract.cns2022_label_mappings) == 27
     assert len(contract.canonical_attack_families) == 9
