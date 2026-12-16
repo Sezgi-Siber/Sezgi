@@ -17,11 +17,18 @@ def test_load_ip2_config_pins_seeds_and_grid():
     assert cfg.arities == ["single", "multi"]
     assert cfg.error_types == ["E1", "E3", "E4", "E5"]
     assert cfg.observational_only_types == ["E2", "E6"]
-    assert cfg.label_policy == "P1"
+    assert cfg.label_policy == "P1-CNS2022"
+    assert cfg.comparison_label_policy == "P1-WTMC2021"
+    assert cfg.comparison_feature_sets == ["without_ports"]
+    assert cfg.calibration_policy == "K2"
+    assert "logistic_regression" in cfg.force_identity_models
+    assert cfg.exp2d_policy == "P1-CNS2022"
+    assert cfg.exp2d_feature_sets == ["without_ports"]
+    assert cfg.exp2d_tasks == ["binary", "multiclass"]
     assert cfg.feature_sets == ["without_ports", "with_ports"]
     assert cfg.models == ["logistic_regression", "random_forest", "xgboost"]
     assert cfg.tasks == ["binary", "multiclass"]
-    assert cfg.label_source == "ip1_wtmc2021_deterministic"
+    assert cfg.label_source == "distrinet_cns2022_exact"
     assert "bdd9644" in cfg.extractor_version
 
 
