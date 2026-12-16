@@ -187,13 +187,20 @@ def evaluate_calibration_candidates_cv(
     groups: np.ndarray | None = None,
     n_splits: int = 5,
     raw_threshold: float = 0.5,
+    force_identity: bool = False,
+    raw_proba_val_select: np.ndarray | None = None,
+    y_val_select: np.ndarray | None = None,
+    transfer_max_ece: float = 0.025,
+    transfer_max_f1_drop: float = 0.015,
 ) -> tuple[CalibratorWrapper, list[dict[str, Any]], dict[str, list[dict[str, float | int]]]]:
-    """Evaluate all calibration candidates via session-disjoint OOF cross-fitting on val_calib.
+    """Evaluate all calibration candidates via session-disjoint OOF cross-fitting on val_calib + K2 val_select transfer gate.
 
-    Returns:
-      - selected final CalibratorWrapper (refit on full val_calib using OOF-selected method)
-      - list of per-candidate OOF metric dicts (for ip2_calibration_comparison.csv)
-      - dict of method -> reliability diagram bins (computed strictly on OOF val_calib)
+    Implements D-IP2-8 (K2):
+    - If force_identity=True (e.g. logistic_regression), forces method='identity' with is_calibrated=False.
+    - When raw_proba_val_select & y_val_select are provided, fits each candidate on val_calib and checks
+      transfer quality on val_select (development decision only; test is NEVER touched).
+      Candidates failing transfer (vs_ece > transfer_max_ece or F1 drop > transfer_max_f1_drop) are disqualified;
+      if no calibrator passes, falls back to identity (is_calibrated=False).
     """
     probs = np.asarray(raw_proba_val_calib, dtype=np.float64)
     y = np.asarray(y_val_calib, dtype=int)
@@ -309,26 +316,97 @@ def evaluate_calibration_candidates_cv(
                 }
             )
 
-    # Select strictly on val_calib OOF: guard decision boundary integrity + minimize OOF Log Loss (tie-break Brier)
+    # Select strictly on development data (val_calib OOF + optional K2 val_select transfer gate; NEVER test)
     id_row = next(r for r in candidate_rows if r["method"] == "identity")
-    max_f1_drop = 0.02 if task == "binary" else 0.01
-    eligible = [
-        r
-        for r in candidate_rows
-        if (r["oof_macro_f1_at_05"] >= id_row["oof_macro_f1_at_05"] - max_f1_drop)
-    ]
-    if not eligible:
-        eligible = [id_row]
+    has_transfer = raw_proba_val_select is not None and y_val_select is not None
+    raw_vs_f1: float | None = None
+    if has_transfer:
+        vs_probs_raw = np.asarray(raw_proba_val_select, dtype=np.float64)
+        y_vs_arr = np.asarray(y_val_select, dtype=int)
+        if task == "binary":
+            raw_vs_m = compute_binary_metrics(
+                y_vs_arr, (vs_probs_raw[:, 1] >= raw_threshold).astype(int), vs_probs_raw[:, 1]
+            )
+            raw_vs_f1 = float(raw_vs_m["macro_f1"])
+        else:
+            raw_vs_m = compute_multiclass_metrics(
+                y_vs_arr, np.argmax(vs_probs_raw, axis=1), vs_probs_raw, class_names=class_names
+            )
+            raw_vs_f1 = float(raw_vs_m["macro_f1_supported"])
 
-    best_row = min(eligible, key=lambda r: (float(r["oof_log_loss"]), float(r["oof_brier"])))
-    selected_method = str(best_row["method"])
+    fitted_full_params: dict[str, Any] = {}
+    for r in candidate_rows:
+        meth = str(r["method"])
+        full_p = _fit_single_method(probs, y, task=task, method=meth, n_classes=n_classes)
+        fitted_full_params[meth] = full_p
+        if has_transfer:
+            eff_m = "identity" if (task == "binary" and meth != "identity" and full_p is None) else meth
+            w_tmp = CalibratorWrapper(
+                task=task,
+                method=eff_m,
+                params=full_p,
+                uncalibratable_classes=uncalibratable,
+                val_calib_brier_before=brier_before,
+                val_calib_brier_after=float(r["oof_brier"]),
+            )
+            vs_cal = w_tmp.transform_proba(vs_probs_raw)
+            if task == "binary":
+                vm = compute_binary_metrics(
+                    y_vs_arr, (vs_cal[:, 1] >= raw_threshold).astype(int), vs_cal[:, 1]
+                )
+                vs_f1 = float(vm["macro_f1"])
+                vs_ece = float(vm["ece"])
+                vs_ll = float(vm["log_loss"])
+            else:
+                vm = compute_multiclass_metrics(
+                    y_vs_arr, np.argmax(vs_cal, axis=1), vs_cal, class_names=class_names
+                )
+                vs_f1 = float(vm["macro_f1_supported"])
+                vs_ece = float(vm["ece"])
+                vs_ll = float(vm["log_loss"])
+            r["val_select_transfer_f1"] = vs_f1
+            r["val_select_transfer_ece"] = vs_ece
+            r["val_select_transfer_log_loss"] = vs_ll
+            if meth == "identity":
+                r["passed_val_select_transfer"] = True
+            else:
+                assert raw_vs_f1 is not None
+                r["passed_val_select_transfer"] = bool(
+                    (vs_ece <= transfer_max_ece) and (vs_f1 >= raw_vs_f1 - transfer_max_f1_drop)
+                )
+        else:
+            r["passed_val_select_transfer"] = True
+
+    if force_identity:
+        selected_method = "identity"
+        best_row = id_row
+        cal_status = "uncalibrated_identity_raw_scores_forced_K2"
+    else:
+        max_f1_drop = 0.02 if task == "binary" else 0.01
+        eligible = [
+            r
+            for r in candidate_rows
+            if (r["oof_macro_f1_at_05"] >= id_row["oof_macro_f1_at_05"] - max_f1_drop)
+            and bool(r.get("passed_val_select_transfer", True))
+        ]
+        if not eligible:
+            eligible = [id_row]
+
+        best_row = min(eligible, key=lambda r: (float(r["oof_log_loss"]), float(r["oof_brier"])))
+        selected_method = str(best_row["method"])
+        cal_status = (
+            "uncalibrated_identity_raw_scores"
+            if selected_method == "identity"
+            else f"calibrated_{selected_method}"
+        )
+
     for r in candidate_rows:
         r["selected_on_val_calib_oof"] = r["method"] == selected_method
 
-    # Refit selected method on full val_calib
-    final_params = _fit_single_method(probs, y, task=task, method=selected_method, n_classes=n_classes)
+    final_params = fitted_full_params[selected_method]
     if task == "binary" and selected_method != "identity" and final_params is None:
         selected_method = "identity"
+        cal_status = "uncalibrated_identity_raw_scores"
 
     final_wrapper = CalibratorWrapper(
         task=task,
@@ -338,12 +416,10 @@ def evaluate_calibration_candidates_cv(
         val_calib_brier_before=brier_before,
         val_calib_brier_after=float(best_row["oof_brier"]),
         is_calibrated=(selected_method != "identity"),
-        calibration_status=(
-            "uncalibrated_identity_raw_scores"
-            if selected_method == "identity"
-            else f"calibrated_{selected_method}"
+        calibration_status=cal_status,
+        selection_protocol=(
+            f"{protocol_name}+k2_val_select_transfer" if has_transfer else protocol_name
         ),
-        selection_protocol=protocol_name,
         candidate_oof_summary=candidate_rows,
     )
     return final_wrapper, candidate_rows, reliability_bins
@@ -355,13 +431,23 @@ def fit_calibrator(
     task: str,
     class_names: Sequence[str],
     groups: np.ndarray | None = None,
+    force_identity: bool = False,
+    raw_proba_val_select: np.ndarray | None = None,
+    y_val_select: np.ndarray | None = None,
+    transfer_max_ece: float = 0.025,
+    transfer_max_f1_drop: float = 0.015,
 ) -> CalibratorWrapper:
-    """Fit and select probability calibrator strictly on val_calib via session-disjoint OOF cross-fitting."""
+    """Fit and select probability calibrator strictly on dev splits (val_calib OOF + K2 val_select transfer)."""
     wrapper, _, _ = evaluate_calibration_candidates_cv(
         raw_proba_val_calib=raw_proba_val_calib,
         y_val_calib=y_val_calib,
         task=task,
         class_names=class_names,
         groups=groups,
+        force_identity=force_identity,
+        raw_proba_val_select=raw_proba_val_select,
+        y_val_select=y_val_select,
+        transfer_max_ece=transfer_max_ece,
+        transfer_max_f1_drop=transfer_max_f1_drop,
     )
     return wrapper
