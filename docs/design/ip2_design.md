@@ -1,11 +1,11 @@
 # İP2 Tasarım Dokümanı: Hata Taksonomisi (E1–E6), Kontrollü Hata Enjeksiyon Kütüphanesi ve Referans Modeller
 
-- **Tarih:** 15 Aralık 2026
+- **Tarih:** 15 Aralık 2026 *(Revizyon 1.1: 16 Aralık 2026 — D-IP2-1 Revize Seçenek B, Oturum-Ayrık Kalibrasyon CV, Gerçek Pilot Maliyet Güncellemesi)*
 - **Branch:** `ip2` (`main` @ `1464927` üzerinden açıldı; İP1 çıktıları değiştirilmedi)
 - **Bağlayıcı Bilimsel Referans:** `2209/2209A_SON_YUKLENECEK.pdf` (Bölüm 1.2 Hedef 2, Bölüm 2.2, 2.4, 2.8, 3.1, 3.2)
-- **Bağlayıcı Etiket Sözleşmesi:** `contracts/label_contract.yaml` (`v1.0.0`)
+- **Bağlayıcı Etiket Sözleşmesi:** `contracts/label_contract.yaml` (`v2.0.0`)
 - **Bağlayıcı Özellik Sözleşmesi:** `contracts/feature_contract.yaml` (`v1.0.0`)
-- **Bağlayıcı Kararlar:** İP1 Kapanış Kararı 1 (Özellik Düzeyinde Maskeleme) ve Karar 2 (Nadir Saldırı Sınıfları — 14 Aralık 2026); İP2 Etiketleme & Model Revizyonları (15 Aralık 2026)
+- **Bağlayıcı Kararlar:** İP1 Kapanış Kararı 1 (Özellik Düzeyinde Maskeleme) ve Karar 2 (Nadir Saldırı Sınıfları — 14 Aralık 2026); İP2 Tasarım Onayı D-IP2-1..D-IP2-5 (15 Aralık 2026); D-IP2-1 Revize Seçenek B ve Geliştirme-Verisi Kalibrasyon Protokolü Onayı (16 Aralık 2026)
 
 ---
 
@@ -50,10 +50,13 @@ Orijinal 25 sınıflı İP1 etiketleri **asla silinmez**. İP2 etiketleme modül
 
 **Sıfır Sessiz Varsayılan Kuralı (`fail_on_unmapped: true`):** `contracts/label_contract.yaml` dışındaki herhangi bir etiket değeri sessizce `Benign` veya `Other` yapılmaz; doğrudan `ValueError` fırlatılır.
 
-### 3.2 Üç Etiket Politikası (P1 / P2 / P3)
-- **P1 (`Attempted → Benign`) — Ana Deney Politikası:** DistriNet WTMC 2021 (Engelen vd., 2021) referans deneylerini takip eder. `is_attempted=True` olan `9.144` akış (`train: 5.498`, `val: 1.825`, `test: 1.821`) hem ikili hem 9 sınıflı ana model eğitim/değerlendirmesinde `Benign` olarak haritalanır.
-- **P2 (`Attempted → attack_family`) — Opsiyonel Duyarlılık Analizi:** `Attempted` akışları kendi saldırı ailesine (`Attack`) eşlenir. *Şimdilik ek model eğitimi başlatılmaz; sözleşme ve dönüşüm fonksiyonu testli olarak hazır tutulur.*
-- **P3 (`Attempted → Excluded`) — Opsiyonel Duyarlılık Analizi:** `Attempted` akışları eğitim/değerlendirme dışına çıkarılır. *Şimdilik ek model eğitimi başlatılmaz.*
+### 3.2 Etiket Politikaları (`P1-CNS2022`, `P1-WTMC2021`, `P2`, `P3`) — D-IP2-1 Revizyonu (16 Aralık 2026)
+Keşifsel İP2 pilotunda (`seed=42`, `without_ports`, `P1-WTMC2021`) Perşembe günündeki **71.657** `Infiltration - Portscan` akışının WTMC 2021 pencere kurallarıyla `Benign` etiketlenip tamamının `val_calib` içine düşmesi sonucu `IsotonicRegression` kalibrasyonunun çöktüğü (LR FNR `%0,98 → %69,81`) ampirik olarak saptanmıştır. Bu bulgu üzerine **D-IP2-1 Revize Seçenek B** kabul edilmiştir:
+- **İP1 Veri Bütünlüğü:** `weekly_b_centric_dataset.parquet`, ham PCAP dosyaları, çıkarıcı çıktıları ve `weekly_split_manifest.csv.gz` **hiçbir şekilde değiştirilmez**. Tüm etiket dönüşümleri yalnızca sürümlü İP2 etiketleme katmanında (`src/sezgi/ip2/labels.py`, `contracts/label_contract.yaml v2.0.0`) uygulanır.
+- **`P1-CNS2022` (`Attempted → Benign`, CNS 2022 referans etiketleri) — Ana Deney Protokolü Adayı:** DistriNet CNS 2022 referans CSV'leriyle `(day, flow_id, start_epoch_us)` mikrosaniye düzeyinde bire-bir eşleştirme (`2.099.099` `matched_exact` + `10` `matched_multi_consistent` = `2.099.109` akış, `%99,919` kapsama, `0` `ambiguous_conflict`). Eşleşmeyen `1.705` akış (`%0,081`, `unmatched_no_cns`) sessiz varsayılan etiket almadan açıkça dışlanır ve `ip2_label_disagreement_audit.csv` içinde belgelenir. `Infiltration - Portscan` akışları, akış-tabanlı NIDS'in gözlemlediği davranış türü gereği `attack_family = "PortScan"` ve `behavior_type = "PortScan"` olarak eşlenirken, orijinal kampanya bağlamı `attack_context_original = "Infiltration"` alanında korunur.
+- **`P1-WTMC2021` (`Attempted → Benign`, İP1 WTMC 2021 etiketleri) — Karşılaştırma Protokolü:** İP1'in deterministik WTMC 2021 etiketlerini (`2.100.814` akış) korur; etiket kaynağı duyarlılığını ölçmek için `P1-CNS2022` ile paralel raporlanır.
+- **`P2` (`Attempted → attack_family`) ve `P3` (`Attempted → Excluded`) — Opsiyonel Duyarlılık Analizi:** Sözleşme ve testlerde korunur; şimdilik ek model eğitimi başlatılmaz.
+- **Korunan Provenance Sütunları (Model Girdisi Yasaklı):** `label_wtmc2021`, `label_cns2022`, `label_source`, `label_disagreement`, `label_match_status`, `attack_family`, `is_attempted`, `attack_context_original`, `behavior_type`.
 
 ### 3.3 CNS 2022 `Attempted Category` Semantik Doğrulaması
 `data/raw/{monday..friday}/*.csv` (`2.099.976` satır) üzerinde doğrudan doğrulanan DistriNet CNS 2022 `Attempted Category` kodları `contracts/label_contract.yaml` içine işlenmiştir:
@@ -111,6 +114,10 @@ Orijinal 25 sınıflı İP1 etiketleri **asla silinmez**. İP2 etiketleme modül
 - **`val_select` (%50 `val`, ~210.132 akış):** Her gün/saldırı katmanı içinde ilk %50 kronolojik `weekly_group_id` bloğu — yalnızca hiperparametre seçimi ve karar eşiği belirleme için.
 - **`val_calib` (%50 `val`, ~210.133 akış):** İkinci %50 kronolojik `weekly_group_id` bloğu — yalnızca olasılık kalibrasyonu (Platt / isotonic denetimi, Brier/ECE) ve İP3 konformal kalibrasyon skoru hesabı için.
 - **Değişmezler:** `groups(val_select) ∩ groups(val_calib) = ∅`, `test` bölmesine hiçbir şekilde dokunulmaz, bu ayrım deterministik olarak `data/splits/ip2_val_partition.parquet` dosyasına kaydedilir.
+- **`(day, attack_family)` Katmanlı Ayrım vs Global Kronolojik Ayrım Farkı (Sızıntı ve Destek Denetimi):**
+  - Global kronolojik (`day`-only, katmansız) %50/%50 ayrım uygulandığında, CIC-IDS2017'de tek zaman penceresine sıkışan saldırı aileleri yalnızca tek bir yarıya düşmektedir (`val_select` içinde `DDoS = 0`, `Infiltration = 0`, `Heartbleed = 0`; `val_calib` içinde `WebAttack = 0`, `Bot = 0`, `Heartbleed = 0`). Bu durum hem model seçimini hem çok sınıflı kalibrasyonu kör bırakmaktadır.
+  - `(day, attack_family)` katmanlı kronolojik oturum ayrımı ise her `(gün, sınıf)` bloğu içinde kendi kronolojik sırasını ve `%100` oturum-ayrıklığını (`session_overlap = 0`) koruyarak 8 test-destekli sınıfın tamamını hem `val_select` hem `val_calib` içinde temsil eder.
+  - **Önemli Not (`P1-CNS2022` altında mevcut `ip2_val_partition.parquet` etkisi):** Mevcut `ip2_val_partition.parquet` WTMC2021 etiketleriyle üretildiği için Perşembe'deki `71.657` `Infiltration - Portscan` akışının tamamı `val_calib` içine düşmekte (`val_calib` Attack oranı `%54,9`, `train/val_select/test` `%20,6`), bu da `val_calib` üzerinde sınıf ön-olasılığı (prior) kayması yaratmaktadır. `P1-CNS2022` ile yeniden katmanlandığında (`stratified_cns_rebuilt`, haftalık `train/val/test` üyeliği sabit kalmak şartıyla) `val_select` (`51.720` PortScan) ve `val_calib` (`51.734` PortScan) dengelenmektedir; ancak her iki senaryoda da `val` içindeki toplam Perşembe PortScan yoğunluğu `train`/`test`'ten yüksektir (`ip2_label_policy_comparison.md` belgesinde ayrıntılı analiz edilmiştir).
 
 ### 5.2 Sızıntısız Ön İşleme (Yalnızca `train`'den Öğrenilir)
 İP1 denetiminde Extractor B'de doğal olarak sonlu-olmayan ve negatif değerler saptanmıştır: `flow_byts_s` (`602` NaN, `191` Inf), `flow_pkts_s` (`793` Inf, `31` negatif), `flow_duration` (`31` negatif), `flow_iat_{mean,std,max,min}` (`252` NaN, `2.922` negatif `flow_iat_min`).
@@ -205,22 +212,33 @@ Aynı veya farklı gruplardan bir özellik çiftinin $(j, k)$ yanlış eşlenmes
 
 ---
 
-## 8. Hesaplama ve Depolama Maliyeti Analizi
+## 8. Hesaplama ve Depolama Maliyeti Analizi (Gerçek Pilot Ölçümleriyle Güncellenmiş)
 
 Donanım (2209-A Bölüm 3.3): **MSI Katana 15 (i7-12650H 10 çekirdek, 16 GB RAM, RTX 4070)** ve **Masaüstü (Ryzen 5 7500F, 16 GB RAM, RTX 5060)**.
 
-- **Bellek (RAM) Bütçesi:**
-  - `train` (`1.260.508 × 79`, `float32` dönüşümüyle) $\approx 398\text{ MB}$ (`float64` $\approx 796\text{ MB}$).
-  - `val_select` / `val_calib` / `test` her biri `float32`'de $\approx 66\text{–}133\text{ MB}$.
-  - `XGBClassifier(tree_method="hist")` ve `RandomForestClassifier(max_depth=24)` tepe RAM tüketimi $\approx 2.5\text{–}4.5\text{ GB}$ → 16 GB RAM içinde güvenle çalışır (özellik matrisleri eğitim sırasında `float32` tutulur, RF'de `n_jobs=6` ile bellek tavanı kontrol edilir).
-- **Süre Tahmini:**
-  - LR (1 eğitim): ~20–40 sn → 20 eğitim ≈ 10 dk.
-  - RF (1 eğitim, `n_estimators=200`): ~2–4 dk → 20 eğitim ≈ 45–60 dk.
-  - XGBoost `hist` (CPU/GPU, 1 eğitim): ~30–90 sn (ikili), ~2–4 dk (9 sınıf) → 20 eğitim ≈ 30–50 dk.
-  - 960 enjeksiyon senaryosu (on-the-fly `test` tahmini, `float32` vektörlü): senaryo başına ~0.5–1.5 sn → ~15–25 dk.
-- **Depolama Bütçesi:**
-  - 60 sürümlü model paketi (`LR` ~10 KB, `XGB` ~2–10 MB, `RF` ~40–80 MB sıkıştırılmış): toplam **~1.2–1.8 GB** (`models/ip2/`, Git dışı; metadata/metrikler Git'te).
-  - Enjeksiyon manifestoları ve sonuç özetleri (`reports/ip2/`): **< 25 MB** (Git'te sürümlenir).
+### 8.1 Gerçek Pilot Ölçümleri (2,1M Akış, `seed=42`, `without_ports`)
+- **Bellek (RAM):** `train` (`1,26M × 79`, `float32`) $\approx 398\text{ MB}$; eğitim sırasında tepe RAM $\approx 3,2\text{–}4,5\text{ GB}$ (16 GB içinde güvenli).
+- **Depolama (Model Paketleri):** 6 pilot paketi (LR + RF `max_samples=0.4` + XGBoost `ubj`) toplam **`6,91 MB`** (`LR: 0,01 MB`, `RF: 1,95–2,25 MB`, `XGB: 0,49–2,20 MB`).
+  - **60 model paketi (1 protokol):** $\approx \mathbf{69\text{ MB}}$ (ilk 1,5 GB tahmininden ~20× daha kompakt).
+  - **120 model paketi (iki protokol tam koşulursa):** $\approx \mathbf{138\text{ MB}}$.
+- **Eğitim Süresi (60 Model — Tek Ana Protokol):**
+  - `seed=42, without_ports` (hiperparametre araması dahil, gerçek ölçüm): `bin LR 51,5 s`, `bin RF 184,1 s`, `bin XGB 88,8 s`, `mc LR 211,5 s`, `mc RF 160,8 s`, `mc XGB 377,2 s` → **6 model = `17,5 dk`**.
+  - `seed=42, with_ports` (6 model, hiperparametre araması dahil): $\approx \mathbf{18\text{ dk}}$.
+  - Kalan `48` model (`4 seed × 12 konfigürasyon`, `seed=42` hiperparametrelerini yeniden kullanarak tek fit): $\approx \mathbf{42\text{–}50\text{ dk}}$.
+  - **60 model toplam eğitim süresi:** $\approx \mathbf{75\text{–}85\text{ dk}}$ (~1,3 saat).
+
+### 8.2 960 Benzersiz Enjeksiyon Senaryosu vs Toplam Inference Matrisi
+24 senaryo × 3 ikili model pilotu `420k` test kümesinde **`35,1 s`** sürmüştür (`72` model-senaryo değerlendirmesi; enjeksiyon başına ortalama `%9` satırda inference yapıldığı için `%91` hızlanma). Ancak **960 benzersiz enjeksiyon senaryosu** ile bu senaryoların farklı model/seed/görev/port varyantlarında değerlendirilmesinden doğan **toplam inference sayısı** birbirinden ayrıdır:
+
+| EXP-2D Değerlendirme Kapsamı | Model Sayısı | Benzersiz Senaryo | Toplam Model-Senaryo Inference | Tahmini Süre (Ölçümlü) |
+|---|---:|---:|---:|---:|
+| **Pilot ölçümü (gerçek)** | 3 (`bin, wo, s42`) | 24 | 72 | **35,1 sn** |
+| **Kapsam 1 (Tek seed ikili, `without_ports`)** | 3 (`bin, wo, s42`) | 960 | **2.880** | **~23,4 dk** |
+| **Kapsam 2 (5 seed ikili, `without_ports`)** | 15 (`bin, wo, 5 seeds`) | 960 | **14.400** | **~75–95 dk** |
+| **Kapsam 3 (5 seed ikili + 9-sınıf, `without_ports`)** | 30 (`bin+mc, wo, 5 seeds`) | 960 | **28.800** | **~2,8–3,5 saat** |
+| **Kapsam 4 (Tam 60 model, port ablation dahil)** | 60 (`bin+mc, wo+wp, 5 seeds`) | 960 | **57.600** | **~5,5–7,0 saat** |
+
+> **Önemli Şeffaflık Notu:** Önceki `~23,4 dk` tahmini yalnızca **Kapsam 1** (`3 model × 960 senaryo = 2.880 inference`) için geçerlidir. Tam `30` veya `60` model üzerinde 960 senaryo koşulacaksa enjeksiyon matrisi senaryo başına 1 kez üretilip tüm modellere paylaşılarak bellek/CPU yükü optimize edilmelidir.
 
 ---
 
@@ -269,14 +287,20 @@ Donanım (2209-A Bölüm 3.3): **MSI Katana 15 (i7-12650H 10 çekirdek, 16 GB RA
    - `ip2_feature_mask_availability.csv` (Karar 1 gereği `train` / `val_select` / `val_calib` / `test` bölmelerindeki özellik bazlı kullanılabilir örnek sayıları).
    - `ip2_observational_e2_e6_report.md` (E2 `weekly_unmatched_a_e2.parquet` ve A vs B gerçek hata özeti).
 
+5. **İP3 ve İP4 Güvenlik Sözleşmeleri (16 Aralık 2026 Revizyonu):**
+   - **Saldırı Etiketi vs Özellik Hatası Ayrımı:** Saldırı sınıfı etiket uyuşmazlıkları (`label_disagreement`) ile özellik çıkarım hataları (`natural_b_error`, `injected_error_mask`) kesinlikle ayrı alanlarda tutulur; biri diğerine karıştırılmaz.
+   - **İP3 Konformal Kalibrasyon Bağımsızlığı:** İP3'teki konformal kalibrasyon, özellik tutarlılık/koşullu regresyon artık skorlarını ($s_j(x)$) kalibre eder; İP2 saldırı olasılığı kalibrasyonundan (Platt/Isotonic/Temperature) kavramsal ve istatistiksel olarak bağımsızdır. Saldırı etiketinin düzeltilmesi İP3 konformal geçerliliğini otomatik olarak garanti etmez.
+   - **İP4 Sabitlik ve Çift Sonuç Değişkeni Kuralı:** İP4'te sabit model, sabit ön işleme (`preprocessor.joblib`), sabit kalibratör (`calibrator.joblib`) ve sabit karar eşiği (`decision_threshold`) kullanılır. Aynı akışın temiz ve bozulmuş sürümlerindeki **karar değişimi (`decision_flipped = (y_pred_clean != y_pred_corrupted)`)** ile **gerçek yanlış sınıflandırma (`is_misclassified_corrupted = (y_pred_corrupted != y_true)`)** her zaman ayrı sonuç değişkenleri olarak saklanır.
+
 ---
 
-## 11. Danışman Onayı Gerektiren Metodolojik Kararlar
+## 11. Metodolojik Karar Kayıtları ve Revizyon Geçmişi
 
-| Kod | Konu | Önerilen Karar | Alternatif |
+| Kod | Konu | Onaylanan Karar | Revizyon / Durum |
 |---|---|---|---|
-| **D-IP2-1** | `Attempted` kaynağı (İP1 WTMC2021 vs CNS 2022 `Attempted Category`) | Ana deneylerde İP1'in deterministik `weekly_b_centric_dataset.parquet` etiketlerini (`9.144` Attempted) kullanmak; CNS 2022 `Attempted Category 0..6` farkını (`11.880`) raporda şeffaf belgelemek. | Harici CNS 2022 CSV'sinden `Attempted Category` eşleyip satır eşleşme farkını yönetmek. |
-| **D-IP2-2** | Doğrulanamayan 10 özellik (`bulk` + `subflow`) | 76 kanonik özelliği referans modellerde tutmak, ancak bu 10 özelliği `non_verifiable` statüsünde ayırıp enjeksiyon temiz-referans doğrulamasından hariç tutmak. | Referans modelleri yalnızca 66 doğrulanabilir özellikle eğitmek (2209-A tam kanonik şema ile fark oluşturur). |
-| **D-IP2-3** | `val` bölmesinin `val_select` (%50) ve `val_calib` (%50) olarak kronolojik + oturum-ayrık bölünmesi | Model seçimi ve kalibrasyon sızıntısını sıfırlamak için oturum-bütünlüklü %50/%50 kronolojik ayrım uygulamak. | Aynı `val` üzerinde çapraz doğrulama yapmak (kalibrasyon ve eşik seçimi arasında sızıntı riski taşır). |
-| **D-IP2-4** | `Heartbleed` (`test_support = 0`) çok sınıflı metrik politikası | `macro_f1_supported` (8 sınıf) ve `macro_f1_all9` (9 sınıf, `zero_division=0`) değerlerini birlikte raporlamak. | Yalnızca 9 sınıf ortalamasını verip 0.00 skoru örtük bırakmak. |
-| **D-IP2-5** | Enjeksiyon senaryolarının deterministik on-the-fly üretimi | 960 senaryoyu `seed + scenario_id` ile deterministik üretip yalnızca özet/manifesto ve `567` `verified_clean` kontrol alt kümesini diske yazmak. | Tüm 960 bozulmuş test matrisini (~450 GB) diske materyalize etmek. |
+| **D-IP2-1** *(Rev. 16.12.2026)* | Saldırı etiketlerinin kaynağı (`WTMC2021` vs `CNS2022`) | **Revize Seçenek B:** İP1 verilerine dokunmadan İP2 etiketleme katmanında iki tutarlı protokol tanımlanır: **`P1-CNS2022`** (ana deney protokolü adayı, `(day, flow_id, start_epoch_us)` mikrosaniye exact eşleştirme, `1.705` eşleşmeyen kayıt sessiz varsayılan almadan dışlanır, `Infiltration - Portscan → PortScan` + `attack_context_original=Infiltration`) ve **`P1-WTMC2021`** (karşılaştırma protokolü). | İlk onayda WTMC2021 ana kaynak seçilmişti; pilotta Perşembe `71.657` `Infiltration - Portscan` akışının `val_calib`'de kalibrasyonu çökertmesi üzerine 16.12.2026'da Revize Seçenek B onaylandı. |
+| **D-IP2-2** | Doğrulanamayan 10 özellik (`bulk` + `subflow`) | 76 kanonik özellik referans modellerde korunur; bu 10 özellik `non_verifiable` statüsünde ayrılır ve enjeksiyon temiz-referans metriklerine dahil edilmez. | **Onaylandı (15.12.2026)** |
+| **D-IP2-3** *(Rev. 16.12.2026)* | `val` bölmesinin `val_select`/`val_calib` ayrımı ve kalibrasyon seçimi | `val` bölmesi oturum-ayrık `(day, attack_family)` katmanlı kronolojik %50/%50 ayrılır. Kalibrasyon adayları (`Identity`, `Platt`, `Isotonic`; çok sınıflı `Identity`, `Temperature Scaling`, `OvR Platt`) **yalnızca `val_calib` üzerinde oturum-ayrık 5-fold GroupKFold OOF cross-fitting** ile değerlendirilir; `test` kümesine bakarak seçim yapılmaz. `Identity` seçilirse `is_calibrated=False` açıkça işaretlenir. | **Onaylandı ve OOF cross-fitting ile güçlendirildi (16.12.2026)** |
+| **D-IP2-4** | `Heartbleed` (`test_support = 0`) çok sınıflı metrik politikası | `macro_f1_supported` (8 sınıf, birincil) ve `macro_f1_all9` (9 sınıf, `zero_division=0` uyarısıyla) birlikte raporlanır. | **Onaylandı (15.12.2026)** |
+| **D-IP2-5** | Enjeksiyon senaryolarının deterministik on-the-fly üretimi | 960 benzersiz senaryo `seed + scenario_id` ile deterministik üretilir; `target_rate` vs `realized_rate` ve no-op kontrolü zorunludur. | **Onaylandı (15.12.2026)** |
+| **D-IP2-6** *(Yeni, 16.12.2026)* | Keşifsel pilot şeffaflığı ve test sızıntısı sınırlılığı | İlk 6 `P1-WTMC2021` modelinde `test` metriklerinin incelenmiş olması keşifsel pilot bulgusu olarak açıkça işaretlenir ve proje sınırlılıklarına eklenir. Revize pilot seçimi yalnızca geliştirme (`train`/`val_select`/`val_calib`) verisinde yapılır. | **Kayıt altına alındı (16.12.2026)** |
