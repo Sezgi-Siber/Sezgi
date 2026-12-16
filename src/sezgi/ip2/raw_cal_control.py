@@ -1,8 +1,16 @@
-"""Three-arm RAW / CAL-DEFAULT / CAL-PRESERVED control experiment for IP2 (Option A).
+"""Three-arm RAW / CAL-DEFAULT / CAL-MAPPED control experiment for IP2 (Option A).
 
 Evaluates existing fixed P1-CNS2022 without_ports ModelBundles across the exact 960
 deterministic injection scenarios WITHOUT retraining models and WITHOUT overwriting
 any existing EXP-2D outputs.
+
+Terminology note:
+- ``CAL-MAPPED`` applies the threshold mapping ``p_cal >= g(0.50)`` in binary tasks.
+  Because ``IsotonicRegression`` is piecewise-constant, ``g(0.50)`` can lie on a flat
+  plateau so flows with ``p_raw < 0.50`` on the same plateau tie at ``g(0.50)``.
+- When exact RAW decision-boundary preservation is required over piecewise-constant
+  calibrators, use :func:`predict_binary_cal_preserved_tiebreak`, which enforces
+  ``(p_cal > g(0.50)) or (p_cal == g(0.50) and p_raw >= 0.50)``.
 """
 
 from __future__ import annotations
@@ -83,20 +91,45 @@ def fast_multiclass_full_metrics(
     }
 
 
+def predict_binary_cal_preserved_tiebreak(
+    p_raw: np.ndarray,
+    p_cal: np.ndarray,
+    t_cal: float,
+    raw_threshold: float = 0.5,
+    atol: float = 1e-12,
+) -> np.ndarray:
+    """Exact decision-boundary-preserving binary rule with isotonic plateau tie-break.
+
+    Predicts class 1 iff:
+        (p_cal > t_cal)  OR  (p_cal == t_cal AND p_raw >= raw_threshold)
+
+    where ``t_cal = g(raw_threshold)``. For any monotonically non-decreasing calibrator ``g``
+    (including piecewise-constant ``IsotonicRegression``), this tie-break resolves flat-plateau
+    equalities and reproduces ``(p_raw >= raw_threshold)`` identically.
+    """
+    p_r = np.asarray(p_raw, dtype=np.float64)
+    p_c = np.asarray(p_cal, dtype=np.float64)
+    on_plateau = np.isclose(p_c, float(t_cal), atol=atol, rtol=0.0)
+    strictly_above = (p_c > float(t_cal)) & (~on_plateau)
+    return (strictly_above | (on_plateau & (p_r >= float(raw_threshold)))).astype(np.int64)
+
+
 def compute_three_arm_predictions(
     raw_probs: np.ndarray,
     bundle: ModelBundle,
     raw_threshold: float = 0.5,
 ) -> dict[str, tuple[np.ndarray, float, int]]:
-    """Derive RAW, CAL-DEFAULT, and CAL-PRESERVED predictions from a single raw_probs matrix.
+    """Derive RAW, CAL-DEFAULT, and CAL-MAPPED predictions from a single raw_probs matrix.
 
     Returns dict mapping arm name -> (y_pred, threshold_used, plateau_tie_count).
-    For binary isotonic calibration, t_cal = g(0.50); exact equality (p_cal == t_cal)
-    is explicitly counted so isotonic flat-plateau tie effects are transparent.
+    For binary isotonic calibration, CAL-MAPPED uses ``p_cal >= t_cal`` where ``t_cal = g(0.50)``;
+    exact equality (``p_cal == t_cal``) is explicitly counted so isotonic flat-plateau tie
+    effects are transparent. For strict RAW boundary preservation on isotonic plateaus, see
+    :func:`predict_binary_cal_preserved_tiebreak`.
     For multiclass:
       - RAW: argmax(raw_probs)
       - CAL-DEFAULT: argmax(cal_probs)
-      - CAL-PRESERVED: argmax(raw_probs) for non-order-preserving OvR calibrators (and
+      - CAL-MAPPED: argmax(raw_probs) for non-order-preserving OvR calibrators (and
         identical to CAL-DEFAULT for argmax-preserving temperature_scaling / identity),
         making argmax-preservation drift explicit.
     """
@@ -104,28 +137,28 @@ def compute_three_arm_predictions(
     if bundle.task == "binary":
         p_raw = raw_probs[:, 1]
         p_cal = cal_probs[:, 1]
-        t_pres = float(bundle.calibrator.decision_preserving_threshold(raw_threshold))
-        tie_cnt = int(np.sum(np.isclose(p_cal, t_pres, atol=1e-12, rtol=0.0)))
+        t_mapped = float(bundle.calibrator.decision_preserving_threshold(raw_threshold))
+        tie_cnt = int(np.sum(np.isclose(p_cal, t_mapped, atol=1e-12, rtol=0.0)))
         pred_raw = (p_raw >= raw_threshold).astype(np.int64)
         pred_cal_def = (p_cal >= raw_threshold).astype(np.int64)
-        pred_cal_pres = (p_cal >= t_pres).astype(np.int64)
+        pred_cal_mapped = (p_cal >= t_mapped).astype(np.int64)
         return {
             "RAW": (pred_raw, float(raw_threshold), 0),
             "CAL-DEFAULT": (pred_cal_def, float(raw_threshold), 0),
-            "CAL-PRESERVED": (pred_cal_pres, t_pres, tie_cnt),
+            "CAL-MAPPED": (pred_cal_mapped, t_mapped, tie_cnt),
         }
 
     pred_raw = np.argmax(raw_probs, axis=1).astype(np.int64)
     pred_cal_def = np.argmax(cal_probs, axis=1).astype(np.int64)
     # Temperature scaling and identity preserve argmax exactly; OvR Platt may alter argmax
     if bundle.calibrator.method in {"identity", "temperature_scaling"}:
-        pred_cal_pres = pred_cal_def
+        pred_cal_mapped = pred_cal_def
     else:
-        pred_cal_pres = pred_raw
+        pred_cal_mapped = pred_raw
     return {
         "RAW": (pred_raw, float("nan"), 0),
         "CAL-DEFAULT": (pred_cal_def, float("nan"), 0),
-        "CAL-PRESERVED": (pred_cal_pres, float("nan"), 0),
+        "CAL-MAPPED": (pred_cal_mapped, float("nan"), 0),
     }
 
 
@@ -178,7 +211,7 @@ def run_raw_cal_control_experiment(
     output_filename: str = "ip2_raw_calibration_control.csv",
     also_write_gzip: bool = True,
 ) -> pd.DataFrame:
-    """Run three-arm (RAW, CAL-DEFAULT, CAL-PRESERVED) control across fixed models and 960 scenarios.
+    """Run three-arm (RAW, CAL-DEFAULT, CAL-MAPPED) control across fixed models and 960 scenarios.
 
     Computes raw_probs ONCE per (scenario, model) and derives all three decision arms simultaneously,
     guaranteeing identical models, seeds, scenarios, flow IDs, and corrupted feature matrices.
@@ -325,7 +358,7 @@ def run_raw_cal_control_experiment(
             inf_s = float(time.perf_counter() - t_inf0)
             total_inf_s += inf_s
 
-            for arm_name in ("RAW", "CAL-DEFAULT", "CAL-PRESERVED"):
+            for arm_name in ("RAW", "CAL-DEFAULT", "CAL-MAPPED"):
                 clean_pred, t_used, clean_ties = entry["clean_arms"][arm_name]
                 cm_clean = entry["clean_metrics"][arm_name]
 
@@ -426,7 +459,7 @@ def run_raw_cal_control_experiment(
         "label_policy": policy,
         "feature_set": fset,
         "models_evaluated": len(loaded_models),
-        "decision_arms": ["RAW", "CAL-DEFAULT", "CAL-PRESERVED"],
+        "decision_arms": ["RAW", "CAL-DEFAULT", "CAL-MAPPED"],
         "unique_scenarios": n_specs,
         "total_arm_rows": int(len(out_df)),
         "total_injection_gen_seconds": float(total_inj_s),
