@@ -181,11 +181,20 @@ def _load_prepared_splits(
     te = df[df["four_way_split"] == "test"]
 
     if sample_limit is not None:
-        # Stratified-safe smoke slice preserving at least both classes
-        tr = tr.iloc[:sample_limit].copy()
-        vs = vs.iloc[: max(sample_limit // 3, 200)].copy()
-        vc = vc.iloc[: max(sample_limit // 3, 200)].copy()
-        te = te.iloc[: max(sample_limit // 3, 200)].copy()
+        # Deterministic slice across all days/classes preserving rare classes for smoke runs
+        def _smoke_slice(part: pd.DataFrame, lim: int) -> pd.DataFrame:
+            if len(part) <= lim:
+                return part.copy()
+            rare_idx = part.groupby("label_multiclass", observed=True).head(2).index
+            rest = part.drop(index=rare_idx)
+            take = max(lim - len(rare_idx), 0)
+            sampled = rest.sample(n=min(take, len(rest)), random_state=42)
+            return pd.concat([part.loc[rare_idx], sampled], axis=0).copy()
+
+        tr = _smoke_slice(tr, sample_limit)
+        vs = _smoke_slice(vs, max(sample_limit // 3, 500))
+        vc = _smoke_slice(vc, max(sample_limit // 3, 500))
+        te = _smoke_slice(te, max(sample_limit // 3, 500))
 
     return tr, vs, vc, te, label_contract.canonical_attack_families
 
