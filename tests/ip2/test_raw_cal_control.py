@@ -1,4 +1,4 @@
-"""Unit tests for three-arm RAW / CAL-DEFAULT / CAL-PRESERVED decision decomposition."""
+"""Unit tests for three-arm RAW / CAL-DEFAULT / CAL-MAPPED decomposition and tie-break preservation."""
 
 import numpy as np
 from sklearn.isotonic import IsotonicRegression
@@ -10,6 +10,7 @@ from sezgi.ip2.raw_cal_control import (
     compute_three_arm_predictions,
     fast_binary_full_metrics,
     fast_multiclass_full_metrics,
+    predict_binary_cal_preserved_tiebreak,
 )
 
 
@@ -45,18 +46,25 @@ def test_binary_three_arms_separate_isotonic_threshold_shift_and_count_ties():
 
     raw_p = np.array(
         [
-            [0.99, 0.01],  # RAW=0, CAL-DEF=0, CAL-PRES=0
-            [0.90, 0.10],  # RAW=0, CAL-DEF=1 (threshold shifted!), CAL-PRES=0
-            [0.55, 0.45],  # RAW=0, CAL-DEF=1, CAL-PRES=1 (isotonic flat plateau tie at t_cal=0.99!)
-            [0.20, 0.80],  # RAW=1, CAL-DEF=1, CAL-PRES=1
+            [0.99, 0.01],  # RAW=0, CAL-DEF=0, CAL-MAPPED=0
+            [0.90, 0.10],  # RAW=0, CAL-DEF=1 (threshold shifted!), CAL-MAPPED=0
+            [0.55, 0.45],  # RAW=0, CAL-DEF=1, CAL-MAPPED=1 (isotonic flat plateau tie at t_cal=0.99!)
+            [0.20, 0.80],  # RAW=1, CAL-DEF=1, CAL-MAPPED=1
         ]
     )
     arms = compute_three_arm_predictions(raw_p, bundle, raw_threshold=0.5)
     assert list(arms["RAW"][0]) == [0, 0, 0, 1]
     assert list(arms["CAL-DEFAULT"][0]) == [0, 1, 1, 1]
-    assert arms["CAL-PRESERVED"][1] == cal.decision_preserving_threshold(0.5)
+    assert list(arms["CAL-MAPPED"][0]) == [0, 0, 1, 1]
+    t_cal = cal.decision_preserving_threshold(0.5)
+    assert arms["CAL-MAPPED"][1] == t_cal
     # Row 2 (p_raw=0.45) falls on the same isotonic plateau as p_raw=0.50, so tie_count >= 1
-    assert arms["CAL-PRESERVED"][2] >= 1
+    assert arms["CAL-MAPPED"][2] >= 1
+
+    # Exact tie-break rule resolves plateau tie (row 2 -> 0) and matches RAW identically
+    cal_p = cal.transform_proba(raw_p)[:, 1]
+    pred_tb = predict_binary_cal_preserved_tiebreak(raw_p[:, 1], cal_p, t_cal, raw_threshold=0.5)
+    assert np.array_equal(pred_tb, arms["RAW"][0])
 
 
 def test_multiclass_temperature_scaling_preserves_argmax_exactly():
@@ -72,7 +80,7 @@ def test_multiclass_temperature_scaling_preserves_argmax_exactly():
     raw_p = np.array([[0.7, 0.2, 0.1], [0.1, 0.6, 0.3], [0.05, 0.15, 0.80]])
     arms = compute_three_arm_predictions(raw_p, bundle)
     assert np.array_equal(arms["RAW"][0], arms["CAL-DEFAULT"][0])
-    assert np.array_equal(arms["RAW"][0], arms["CAL-PRESERVED"][0])
+    assert np.array_equal(arms["RAW"][0], arms["CAL-MAPPED"][0])
 
 
 def test_fast_full_metrics_binary_and_multiclass_match_exact_formulas():
