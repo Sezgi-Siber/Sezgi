@@ -1,0 +1,182 @@
+{
+  "label_policy": "P1-CNS2022",
+  "feature_set": "without_ports",
+  "models_evaluated": 30,
+  "decision_arms": [
+    "RAW",
+    "CAL-DEFAULT",
+    "CAL-PRESERVED"
+  ],
+  "unique_scenarios": 960,
+  "total_arm_rows": 86400,
+  "total_injection_gen_seconds": 197.32310130000405,
+  "total_model_inference_seconds": 2292.8188234997433,
+  "wall_clock_seconds": 3036.4676599000013,
+  "calibrator_threshold_inspection": [
+    {
+      "model_name": "logistic_regression",
+      "seed": 42,
+      "calibration_method": "identity",
+      "is_calibrated": false,
+      "t_cal_g_of_050": 0.5,
+      "effective_raw_threshold_for_cal_050": 0.5,
+      "isotonic_plateau_raw_min_at_t_cal": 0.5,
+      "isotonic_plateau_raw_max_at_t_cal": 0.5,
+      "plateau_width_raw": 0.0
+    },
+    {
+      "model_name": "logistic_regression",
+      "seed": 123,
+      "calibration_method": "identity",
+      "is_calibrated": false,
+      "t_cal_g_of_050": 0.5,
+      "effective_raw_threshold_for_cal_050": 0.5,
+      "isotonic_plateau_raw_min_at_t_cal": 0.5,
+      "isotonic_plateau_raw_max_at_t_cal": 0.5,
+      "plateau_width_raw": 0.0
+    },
+    {
+      "model_name": "logistic_regression",
+      "seed": 2026,
+      "calibration_method": "identity",
+      "is_calibrated": false,
+      "t_cal_g_of_050": 0.5,
+      "effective_raw_threshold_for_cal_050": 0.5,
+      "isotonic_plateau_raw_min_at_t_cal": 0.5,
+      "isotonic_plateau_raw_max_at_t_cal": 0.5,
+      "plateau_width_raw": 0.0
+    },
+    {
+      "model_name": "logistic_regression",
+      "seed": 3407,
+      "calibration_method": "identity",
+      "is_calibrated": false,
+      "t_cal_g_of_050": 0.5,
+      "effective_raw_threshold_for_cal_050": 0.5,
+      "isotonic_plateau_raw_min_at_t_cal": 0.5,
+      "isotonic_plateau_raw_max_at_t_cal": 0.5,
+      "plateau_width_raw": 0.0
+    },
+    {
+      "model_name": "logistic_regression",
+      "seed": 7777,
+      "calibration_method": "identity",
+      "is_calibrated": false,
+      "t_cal_g_of_050": 0.5,
+      "effective_raw_threshold_for_cal_050": 0.5,
+      "isotonic_plateau_raw_min_at_t_cal": 0.5,
+      "isotonic_plateau_raw_max_at_t_cal": 0.5,
+      "plateau_width_raw": 0.0
+    },
+    {
+      "model_name": "random_forest",
+      "seed": 42,
+      "calibration_method": "isotonic",
+      "is_calibrated": true,
+      "t_cal_g_of_050": 0.9966478744476611,
+      "effective_raw_threshold_for_cal_050": 0.0373,
+      "isotonic_plateau_raw_min_at_t_cal": 0.4001,
+      "isotonic_plateau_raw_max_at_t_cal": 0.9997,
+      "plateau_width_raw": 0.5996
+    },
+    {
+      "model_name": "random_forest",
+      "seed": 123,
+      "calibration_method": "isotonic",
+      "is_calibrated": true,
+      "t_cal_g_of_050": 0.9967324121097595,
+      "effective_raw_threshold_for_cal_050": 0.029900000000000003,
+      "isotonic_plateau_raw_min_at_t_cal": 0.41450000000000004,
+      "isotonic_plateau_raw_max_at_t_cal": 0.9958,
+      "plateau_width_raw": 0.5812999999999999
+    },
+    {
+      "model_name": "random_forest",
+      "seed": 2026,
+      "calibration_method": "isotonic",
+      "is_calibrated": true,
+      "t_cal_g_of_050": 0.9967188781688215,
+      "effective_raw_threshold_for_cal_050": 0.032,
+      "isotonic_plateau_raw_min_at_t_cal": 0.41950000000000004,
+      "isotonic_plateau_raw_max_at_t_cal": 0.9986,
+      "plateau_width_raw": 0.5791
+    },
+    {
+      "model_name": "random_forest",
+      "seed": 3407,
+      "calibration_method": "isotonic",
+      "is_calibrated": true,
+      "t_cal_g_of_050": 0.9967257957559682,
+      "effective_raw_threshold_for_cal_050": 0.0179,
+      "isotonic_plateau_raw_min_at_t_cal": 0.4983,
+      "isotonic_plateau_raw_max_at_t_cal": 0.6886,
+      "plateau_width_raw": 0.19029999999999997
+    },
+    {
+      "model_name": "random_forest",
+      "seed": 7777,
+      "calibration_method": "isotonic",
+      "is_calibrated": true,
+      "t_cal_g_of_050": 0.9957389822254687,
+      "effective_raw_threshold_for_cal_050": 0.0253,
+      "isotonic_plateau_raw_min_at_t_cal": 0.3881,
+      "isotonic_plateau_raw_max_at_t_cal": 0.7595000000000001,
+      "plateau_width_raw": 0.37140000000000006
+    },
+    {
+      "model_name": "xgboost",
+      "seed": 42,
+      "calibration_method": "isotonic",
+      "is_calibrated": true,
+      "t_cal_g_of_050": 0.9974672857745884,
+      "effective_raw_threshold_for_cal_050": 0.0038,
+      "isotonic_plateau_raw_min_at_t_cal": 0.011000000000000001,
+      "isotonic_plateau_raw_max_at_t_cal": 0.9999,
+      "plateau_width_raw": 0.9889
+    },
+    {
+      "model_name": "xgboost",
+      "seed": 123,
+      "calibration_method": "isotonic",
+      "is_calibrated": true,
+      "t_cal_g_of_050": 0.9950738916256158,
+      "effective_raw_threshold_for_cal_050": 0.0004,
+      "isotonic_plateau_raw_min_at_t_cal": 0.32320000000000004,
+      "isotonic_plateau_raw_max_at_t_cal": 0.5272,
+      "plateau_width_raw": 0.20399999999999996
+    },
+    {
+      "model_name": "xgboost",
+      "seed": 2026,
+      "calibration_method": "isotonic",
+      "is_calibrated": true,
+      "t_cal_g_of_050": 0.9962883375659308,
+      "effective_raw_threshold_for_cal_050": 0.0007,
+      "isotonic_plateau_raw_min_at_t_cal": 0.3118,
+      "isotonic_plateau_raw_max_at_t_cal": 0.7115,
+      "plateau_width_raw": 0.3997
+    },
+    {
+      "model_name": "xgboost",
+      "seed": 3407,
+      "calibration_method": "isotonic",
+      "is_calibrated": true,
+      "t_cal_g_of_050": 0.9976494446236807,
+      "effective_raw_threshold_for_cal_050": 0.00030000000000000003,
+      "isotonic_plateau_raw_min_at_t_cal": 0.3556,
+      "isotonic_plateau_raw_max_at_t_cal": 0.9999,
+      "plateau_width_raw": 0.6443
+    },
+    {
+      "model_name": "xgboost",
+      "seed": 7777,
+      "calibration_method": "isotonic",
+      "is_calibrated": true,
+      "t_cal_g_of_050": 0.9723374827109267,
+      "effective_raw_threshold_for_cal_050": 0.0013000000000000002,
+      "isotonic_plateau_raw_min_at_t_cal": 0.2998,
+      "isotonic_plateau_raw_max_at_t_cal": 0.5057,
+      "plateau_width_raw": 0.20590000000000003
+    }
+  ]
+}
