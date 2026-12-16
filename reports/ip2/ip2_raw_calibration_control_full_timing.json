@@ -5,7 +5,7 @@
   "decision_arms": [
     "RAW",
     "CAL-DEFAULT",
-    "CAL-PRESERVED"
+    "CAL-MAPPED"
   ],
   "unique_scenarios": 960,
   "total_arm_rows": 86400,
@@ -178,5 +178,199 @@
       "isotonic_plateau_raw_max_at_t_cal": 0.5057,
       "plateau_width_raw": 0.20590000000000003
     }
-  ]
+  ],
+  "arm_renaming_note": "Renamed CAL-PRESERVED -> CAL-MAPPED without altering numerical results because binary IsotonicRegression maps g(0.50) onto a flat plateau; exact RAW boundary preservation requires the tie-break rule: (p_cal > g(0.50)) or (p_cal == g(0.50) and p_raw >= 0.50).",
+  "tiebreak_verification": {
+    "rule": "(p_cal > g(0.50)) or (p_cal == g(0.50) and p_raw >= 0.50)",
+    "models_verified": 15,
+    "total_clean_evaluations": 6292065,
+    "total_injected_evaluations": 2516820,
+    "total_evaluations": 8808885,
+    "total_cal_mapped_vs_raw_disagreements_clean": 1126,
+    "total_cal_mapped_vs_raw_disagreements_injected": 6235,
+    "total_tiebreak_vs_raw_disagreements": 0,
+    "exact_raw_equivalence_verified": true,
+    "per_model": [
+      {
+        "model_name": "logistic_regression",
+        "seed": 42,
+        "calibration_method": "identity",
+        "t_cal_g_of_050": 0.5,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 0,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 0,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "logistic_regression",
+        "seed": 123,
+        "calibration_method": "identity",
+        "t_cal_g_of_050": 0.5,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 0,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 0,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "logistic_regression",
+        "seed": 2026,
+        "calibration_method": "identity",
+        "t_cal_g_of_050": 0.5,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 0,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 0,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "logistic_regression",
+        "seed": 3407,
+        "calibration_method": "identity",
+        "t_cal_g_of_050": 0.5,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 0,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 0,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "logistic_regression",
+        "seed": 7777,
+        "calibration_method": "identity",
+        "t_cal_g_of_050": 0.5,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 0,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 0,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "random_forest",
+        "seed": 42,
+        "calibration_method": "isotonic",
+        "t_cal_g_of_050": 0.9966478744476611,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 94,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 618,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "random_forest",
+        "seed": 123,
+        "calibration_method": "isotonic",
+        "t_cal_g_of_050": 0.9967324121097595,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 40,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 358,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "random_forest",
+        "seed": 2026,
+        "calibration_method": "isotonic",
+        "t_cal_g_of_050": 0.9967188781688215,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 56,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 893,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "random_forest",
+        "seed": 3407,
+        "calibration_method": "isotonic",
+        "t_cal_g_of_050": 0.9967257957559682,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 0,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 2,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "random_forest",
+        "seed": 7777,
+        "calibration_method": "isotonic",
+        "t_cal_g_of_050": 0.9957389822254687,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 100,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 1823,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "xgboost",
+        "seed": 42,
+        "calibration_method": "isotonic",
+        "t_cal_g_of_050": 0.9974672857745884,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 579,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 1526,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "xgboost",
+        "seed": 123,
+        "calibration_method": "isotonic",
+        "t_cal_g_of_050": 0.9950738916256158,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 121,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 502,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "xgboost",
+        "seed": 2026,
+        "calibration_method": "isotonic",
+        "t_cal_g_of_050": 0.9962883375659308,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 71,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 53,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "xgboost",
+        "seed": 3407,
+        "calibration_method": "isotonic",
+        "t_cal_g_of_050": 0.9976494446236807,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 6,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 281,
+        "tiebreak_vs_raw_diff_injected": 0
+      },
+      {
+        "model_name": "xgboost",
+        "seed": 7777,
+        "calibration_method": "isotonic",
+        "t_cal_g_of_050": 0.9723374827109267,
+        "clean_flows": 419471,
+        "cal_mapped_vs_raw_diff_clean": 59,
+        "tiebreak_vs_raw_diff_clean": 0,
+        "injected_flows_4scenarios": 167788,
+        "cal_mapped_vs_raw_diff_injected": 179,
+        "tiebreak_vs_raw_diff_injected": 0
+      }
+    ]
+  }
 }
