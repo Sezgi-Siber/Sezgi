@@ -8,9 +8,9 @@
 # 3. Attack class labels are STRICTLY separated from feature error labels (is_injected_error, natural_b_error, etc.).
 # 4. Controlled error injection (E1, E3, E4, E5) NEVER modifies any attack class label column.
 
-version: "2.0.0"
+version: "2.1.0"
 fail_on_unmapped: true
-active_policy_default: "P1-WTMC2021"
+active_policy_default: "P1-CNS2022"
 
 preserved_label_columns:
   - label_original          # Active policy raw label string
@@ -74,7 +74,7 @@ policies:
     exclude_attempted: false
   P1-CNS2022:
     name: "Attempted_to_Benign_CNS2022"
-    status: "primary_candidate"
+    status: "primary"
     label_source_mode: "cns2022"
     unmatched_cns_policy: "exclude"
     rationale: >
