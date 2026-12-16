@@ -29,6 +29,8 @@ def test_cli_parser_accepts_all_subcommands():
         ["run-injections", "--max-scenarios", "10"],
         ["audit-control-subset"],
         ["report-observational-e2-e6"],
+        ["audit-label-policies"],
+        ["run-revised-pilot", "--seed", "42"],
     ]:
         args = parser.parse_args(cmd)
         assert args.command == cmd[0]
