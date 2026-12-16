@@ -1,0 +1,46 @@
+day,weekly_split,label_match_status,label_wtmc2021,wtmc_p1_multiclass,label_cns2022,cns_attempted_category,cns_p1_multiclass,flow_count,audit_category
+thursday,val,matched_exact,Benign,Benign,Infiltration - Portscan,-1.0,PortScan,71649,matched_p1_disagreement
+wednesday,train,matched_exact,DoS slowloris,DoS,DoS Slowloris - Attempted,5.0,Benign,138,matched_p1_disagreement
+thursday,train,matched_exact,Web Attack - Brute Force,WebAttack,Web Attack - Brute Force - Attempted,4.0,Benign,41,matched_p1_disagreement
+tuesday,test,matched_exact,SSH-Patator,BruteForce/Patator,SSH-Patator - Attempted,3.0,Benign,16,matched_p1_disagreement
+thursday,test,matched_exact,Web Attack - Brute Force,WebAttack,Web Attack - Brute Force - Attempted,4.0,Benign,15,matched_p1_disagreement
+thursday,val,matched_exact,Web Attack - Brute Force,WebAttack,Web Attack - Brute Force - Attempted,4.0,Benign,15,matched_p1_disagreement
+friday,train,matched_exact,PortScan,PortScan,BENIGN,-1.0,Benign,10,matched_p1_disagreement
+thursday,val,matched_multi_consistent,Benign,Benign,Infiltration - Portscan,-1.0,PortScan,8,matched_p1_disagreement
+thursday,train,matched_exact,Web Attack - Brute Force,WebAttack,Web Attack - Brute Force - Attempted,2.0,Benign,7,matched_p1_disagreement
+thursday,test,matched_exact,Web Attack - XSS,WebAttack,Web Attack - SQL Injection - Attempted,2.0,Benign,4,matched_p1_disagreement
+thursday,train,matched_exact,Web Attack - XSS,WebAttack,Web Attack - XSS - Attempted,2.0,Benign,4,matched_p1_disagreement
+thursday,val,matched_exact,Benign,Benign,Infiltration,-1.0,Infiltration,4,matched_p1_disagreement
+wednesday,test,matched_exact,DoS slowloris,DoS,DoS Slowloris - Attempted,2.0,Benign,3,matched_p1_disagreement
+tuesday,train,matched_exact,SSH-Patator,BruteForce/Patator,SSH-Patator - Attempted,3.0,Benign,2,matched_p1_disagreement
+wednesday,train,matched_exact,DoS Hulk,DoS,DoS Hulk - Attempted,4.0,Benign,2,matched_p1_disagreement
+friday,test,matched_exact,Bot,Bot,BENIGN,-1.0,Benign,1,matched_p1_disagreement
+friday,train,matched_exact,Bot,Bot,BENIGN,-1.0,Benign,1,matched_p1_disagreement
+friday,val,matched_exact,PortScan,PortScan,BENIGN,-1.0,Benign,1,matched_p1_disagreement
+tuesday,train,matched_exact,FTP-Patator,BruteForce/Patator,FTP-Patator - Attempted,2.0,Benign,1,matched_p1_disagreement
+tuesday,val,matched_exact,SSH-Patator,BruteForce/Patator,SSH-Patator - Attempted,3.0,Benign,1,matched_p1_disagreement
+wednesday,train,matched_exact,DoS Slowhttptest,DoS,BENIGN,-1.0,Benign,1,matched_p1_disagreement
+wednesday,train,matched_exact,DoS slowloris,DoS,DoS Slowloris - Attempted,4.0,Benign,1,matched_p1_disagreement
+wednesday,val,matched_exact,DoS Slowhttptest,DoS,DoS Slowhttptest - Attempted,4.0,Benign,1,matched_p1_disagreement
+thursday,val,unmatched_no_cns,Benign,Benign,,,,488,unmatched_or_ambiguous
+friday,test,unmatched_no_cns,Benign,Benign,,,,456,unmatched_or_ambiguous
+monday,train,unmatched_no_cns,Benign,Benign,,,,219,unmatched_or_ambiguous
+wednesday,train,unmatched_no_cns,Benign,Benign,,,,122,unmatched_or_ambiguous
+wednesday,train,unmatched_no_cns,DoS Hulk,DoS,,,,70,unmatched_or_ambiguous
+friday,train,unmatched_no_cns,PortScan,PortScan,,,,68,unmatched_or_ambiguous
+thursday,test,unmatched_no_cns,Benign,Benign,,,,50,unmatched_or_ambiguous
+tuesday,train,unmatched_no_cns,Benign,Benign,,,,49,unmatched_or_ambiguous
+friday,val,unmatched_no_cns,PortScan,PortScan,,,,32,unmatched_or_ambiguous
+friday,test,unmatched_no_cns,PortScan,PortScan,,,,31,unmatched_or_ambiguous
+wednesday,train,unmatched_no_cns,DoS slowloris - Attempted,Benign,,,,20,unmatched_or_ambiguous
+friday,train,unmatched_no_cns,DDoS,DDoS,,,,18,unmatched_or_ambiguous
+wednesday,val,unmatched_no_cns,DoS Hulk,DoS,,,,16,unmatched_or_ambiguous
+wednesday,test,unmatched_no_cns,DoS Hulk,DoS,,,,15,unmatched_or_ambiguous
+friday,val,unmatched_no_cns,DDoS,DDoS,,,,14,unmatched_or_ambiguous
+wednesday,train,unmatched_no_cns,DoS Hulk - Attempted,Benign,,,,14,unmatched_or_ambiguous
+friday,test,unmatched_no_cns,DDoS,DDoS,,,,13,unmatched_or_ambiguous
+wednesday,test,unmatched_no_cns,DoS slowloris - Attempted,Benign,,,,3,unmatched_or_ambiguous
+wednesday,test,unmatched_no_cns,DoS Slowhttptest - Attempted,Benign,,,,2,unmatched_or_ambiguous
+wednesday,train,unmatched_no_cns,DoS GoldenEye,DoS,,,,2,unmatched_or_ambiguous
+wednesday,val,unmatched_no_cns,DoS slowloris - Attempted,Benign,,,,2,unmatched_or_ambiguous
+wednesday,val,unmatched_no_cns,DoS GoldenEye,DoS,,,,1,unmatched_or_ambiguous
