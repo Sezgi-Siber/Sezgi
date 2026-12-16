@@ -82,11 +82,11 @@ Test kümesi: `419.471` akış, `416.006` benzersiz oturum. İkili testlerde $B 
 
 ## 4. Aile 3 — EXP-2D Hata Enjeksiyonu: Oturum-Kümelenmiş Bootstrap ($B = 10.000$) ve Hiyerarşik Yapısal Bloklama
 
-### 4.1 Kalibrasyon Amplifikasyonu (`CAL-DEFAULT` / `CAL-PRESERVED` − `RAW`, Oturum-Kümelenmiş $B = 10.000$, Holm $m = 32$)
+### 4.1 Kalibrasyon Amplifikasyonu (`CAL-DEFAULT` / `CAL-MAPPED` − `RAW`, Oturum-Kümelenmiş $B = 10.000$, Holm $m = 32$)
 
 Sabit referans senaryosu: `rate=0.10, high, physically_consistent, single, seed=42` (~`41.947` enjekte akış, oturum-kümelenmiş).
 
-| Görev | Hata | Model | `CAL-DEFAULT − RAW` (95% GA) | $p_{\text{Holm}}$ | `CAL-PRESERVED − RAW` (95% GA) | $p_{\text{Holm}}$ |
+| Görev | Hata | Model | `CAL-DEFAULT − RAW` (95% GA) | $p_{\text{Holm}}$ | `CAL-MAPPED − RAW` (95% GA) | $p_{\text{Holm}}$ |
 |---|---|---|---:|---:|---:|---:|
 | `binary` | `E1` | RF | **`+0.0763`** `[+0.0733, +0.0793]` | **`0.0064`** | `-0.0136` `[-0.0147, -0.0124]` *(plato)* | `0.0064` |
 | `binary` | `E3` | RF | **`+0.1967`** `[+0.1929, +0.2005]` | **`0.0064`** | `+0.00005` `[-0.0001, +0.0002]` | **`1.0000`** |
@@ -99,7 +99,7 @@ Sabit referans senaryosu: `rate=0.10, high, physically_consistent, single, seed=
 | `binary` | `E1/E3/E4/E5` | XGB | `+0.0016 / +0.0103 / +0.0109 / +0.0112` | **`0.0064`** | `+0.0004 (p=0.36) / +0.0083..+0.0107` *(geniş plato)* | `0.36 / 0.0064` |
 | `multiclass` | `E1/E3/E4/E5` | XGB | `-0.00005 (p=1.0) / +0.0046 / +0.0098 / -0.0007 (p=0.06)` | `1.0 / 0.0064 / 0.0064 / 0.062` | `0.0000` (tümü) | **`1.0000`** |
 
-**Hüküm:** `CAL-DEFAULT` kolunun RF kırılganlığını `+7,6` ila `+48,0` yüzde puan şişirmesi **8/8 hücrede oturum-kümelenmiş bootstrap + Holm ($p_{\text{Holm}} = 0.0064$) ile kesinleşmiştir**. `CAL-PRESERVED` uygulandığında bu şişme RF'de %99+ oranında yok olur (`binary XGB seed=42`'deki `+0.83–1.07 pp` kalıntı ise `p_raw ∈ [0.0110, 0.9999]` izotonik plato genişliğinden kaynaklanır).
+**Hüküm:** `CAL-DEFAULT` kolunun RF kırılganlığını `+7,6` ila `+48,0` yüzde puan şişirmesi **8/8 hücrede oturum-kümelenmiş bootstrap + Holm ($p_{\text{Holm}} = 0.0064$) ile kesinleşmiştir**. `CAL-MAPPED` ($p_{\text{cal}} \ge g(0.50)$) uygulandığında bu şişme RF'de %99+ oranında yok olur (`binary XGB seed=42`'deki `+0,83–1,07 pp` kalıntı ise `p_raw ∈ [0.0110, 0.9999]` izotonik plato genişliğinden kaynaklanır; kesin karar koruyucu tie-break kuralı `[(p_cal > g(0.50)) ∨ (p_cal = g(0.50) ∧ p_raw ≥ 0.50)]` kullanıldığında bu kalıntı `0 / 8.808.885` uyuşmazlıkla sıfırlanır — bkz. `ip2_raw_calibration_control_report.md` Bölüm 1.2).
 
 ### 4.2 Eşleştirilmiş Model Karşılaştırması: Hiyerarşik Yapısal Senaryo Bloklaması ($n=48$ Yapısal Konfigürasyon / Hata Türü, Holm $m = 72$)
 
@@ -136,7 +136,7 @@ Sabit referans senaryosu: `rate=0.10, high, physically_consistent, single, seed=
 | `binary` | RF | `E1` | `0.0648` | `0.0667` | `+0.0019` `[+0.0006, +0.0032]` / `0.55` | **`0.0143`** | **`0.0096`** | **KORUNDU** |
 | `binary` | RF | `E3` | `0.0004` | `0.0025` | `+0.0021` `[+0.0007, +0.0038]` / `0.53` | `0.1956` | **`0.0096`** | Yalnızca yüksek şiddette belirgin |
 | `binary` | RF | `E4` | `0.0049` | `0.0062` | `+0.0013` `[+0.0008, +0.0018]` / `1.09` | **`0.000006`** | **`0.0096`** | **KORUNDU** |
-| `binary` | RF | `E5` | `0.0001` | `0.0315` | `+0.0314` `[+0.0086, +0.0608]` / `0.46` | `0.2144` | **`0.0096`** | `E5 high` güçlü (`+0.26%`), `E5 med` sıfır yayılım |
+| `binary` | RF | `E5` | `0.0001` | `0.0315` | `+0.0314` `[+0.0086, +0.0608]` / `0.46` | `0.2144` | **`0.0096`** | `E5 high` güçlü (`+0,26 pp`), `E5 med` sıfır yayılım |
 | `binary` | XGB | `E1` | `0.0649` | `0.0650` | `+0.0001` `[-0.0004, +0.0007]` / `0.11` | **`1.0000`** | **`1.0000`** | **ANLAMSIZ (`raw` zaten yeterli)** |
 | `binary` | XGB | `E3` | `0.0034` | `0.0036` | `+0.0002` `[+0.0001, +0.0004]` / `0.75` | **`0.0072`** | `0.2424` | Küçük pozitif (24 blokta tutarlı) |
 | `binary` | XGB | `E4` | `0.0048` | `0.0054` | `+0.0006` `[+0.0005, +0.0008]` / `1.51` | **`0.000006`** | **`0.0096`** | **KORUNDU** |
@@ -144,7 +144,7 @@ Sabit referans senaryosu: `rate=0.10, high, physically_consistent, single, seed=
 | `multiclass` | LR | `E1/E3/E4` | `0.090/0.012/0.017` | `0.164/0.047/0.186` | **`+0.074 / +0.035 / +0.169`** | **`≤0.0143`** | **`0.0096`** | **3/3 GÜÇLÜ KORUNDU** |
 | `multiclass` | LR | `E5` | `0.1698` | `0.1478` | **`-0.0220`** `[-0.0606, +0.0132]` | `1.0000` | **`0.0096` (TERS: `-0.223`)** | **İSTİSNA (`raw > pc` in `E5 high`)** |
 | `multiclass` | RF | `E1/E3/E4` | `0.065/0.0004/0.006` | `0.068/0.019/0.009` | **`+0.003 / +0.018 / +0.002`** | **`≤0.0107`** | **`0.0096`** | **3/3 KORUNDU** |
-| `multiclass` | RF | `E5` | `0.0001` | `0.0474` | `+0.0473` `[+0.0185, +0.0795]` | `0.2144` | **`0.0096` (`+0.080`)** | `E5 high` güçlü, `E5 med` sıfır yayılım |
+| `multiclass` | RF | `E5` | `0.0001` | `0.0474` | `+0.0473` `[+0.0185, +0.0795]` | `0.2144` | **`0.0096` (`+8,0 pp`)** | `E5 high` güçlü, `E5 med` sıfır yayılım |
 | `multiclass` | XGB | `E1/E3/E4/E5` | `0.065/0.004/0.008/0.0005` | `0.067/0.0042/0.013/0.0083` | **`+0.0023 / +0.0004 / +0.0047 / +0.0078`** | **`≤0.0213`** | **`0.0096`** | **4/4 TAMAMI KORUNDU!** |
 
 ---
@@ -155,16 +155,16 @@ Sabit referans senaryosu: `rate=0.10, high, physically_consistent, single, seed=
 |---|---|---|---:|---:|---:|---:|---:|---|
 | `binary` | LR | `RAW=CAL` | `0.0466 / -0.0060` | `0.0466 / -0.0060` | `0.0466 / -0.0060` | `0.0466 / -0.0060` | `0.0466 / -0.0060` | Deterministik (`std=0`) |
 | `binary` | RF | `CAL-DEFAULT` | `0.1196 / -0.0150` | `0.1256 / -0.0158` | `0.1214 / -0.0152` | **`0.2121 / -0.0259`** | `0.1702 / -0.0210` | Çok geniş (`9,25 pp` yayılım!) |
-| `binary` | RF | `CAL-PRESERVED` | `0.0176 / -0.0024` | `0.0179 / -0.0025` | `0.0184 / -0.0026` | `0.0214 / -0.0030` | `0.0190 / -0.0026` | Çok dar (`0,38 pp`) |
+| `binary` | RF | `CAL-MAPPED` | `0.0176 / -0.0024` | `0.0179 / -0.0025` | `0.0184 / -0.0026` | `0.0214 / -0.0030` | `0.0190 / -0.0026` | Çok dar (`0,38 pp`) |
 | `binary` | **RF** | **`RAW`** | `0.0218 / -0.0031` | `0.0213 / -0.0030` | `0.0224 / -0.0031` | `0.0214 / -0.0030` | `0.0237 / -0.0033` | **Çok dar (`0,24 pp`!)** |
 | `binary` | XGB | `CAL-DEFAULT` | `0.0147 / -0.0020` | `0.0198 / -0.0025` | `0.0168 / -0.0022` | `0.0160 / -0.0019` | `0.0146 / -0.0019` | Dar (`0,52 pp`) |
-| `binary` | XGB | `CAL-PRESERVED` | `0.0153 / -0.0021` | `0.0196 / -0.0028` | `0.0180 / -0.0025` | `0.0189 / -0.0027` | `0.0176 / -0.0025` | Dar (`0,43 pp`) |
+| `binary` | XGB | `CAL-MAPPED` | `0.0153 / -0.0021` | `0.0196 / -0.0028` | `0.0180 / -0.0025` | `0.0189 / -0.0027` | `0.0176 / -0.0025` | Dar (`0,43 pp`) |
 | `binary` | **XGB** | **`RAW`** | `0.0187 / -0.0026` | `0.0191 / -0.0027` | `0.0186 / -0.0026` | `0.0187 / -0.0026` | `0.0185 / -0.0026` | **Ultra dar (`0,05 pp`!)** |
 | `multiclass` | LR | `RAW=CAL` | `0.1042 / -0.0133` | `0.1042 / -0.0133` | `0.1042 / -0.0133` | `0.1042 / -0.0133` | `0.1042 / -0.0133` | Deterministik (`std=0`) |
 | `multiclass` | RF | `CAL-DEFAULT` | `0.1690 / -0.0190` | `0.1247 / -0.0167` | `0.1602 / -0.0180` | `0.1368 / -0.0152` | **`0.0244 / -0.0108`** *(temp)* | `14,47 pp` uçurum (`ovr_platt` vs `temp`) |
-| `multiclass` | **RF** | **`RAW=CAL-PRES`** | `0.0271 / -0.0112` | `0.0277 / -0.0114` | `0.0273 / -0.0116` | `0.0274 / -0.0096` | `0.0244 / -0.0108` | **Ultra dar (`0,34 pp`!)** |
+| `multiclass` | **RF** | **`RAW=CAL-MAPPED`** | `0.0271 / -0.0112` | `0.0277 / -0.0114` | `0.0273 / -0.0116` | `0.0274 / -0.0096` | `0.0244 / -0.0108` | **Ultra dar (`0,34 pp`!)** |
 | `multiclass` | XGB | `CAL-DEFAULT` | `0.0232 / -0.0071` | `0.0232 / -0.0053` | `0.0236 / -0.0074` | `0.0264 / -0.0081` | `0.0234 / -0.0067` | Dar (`0,31 pp`) |
-| `multiclass` | **XGB** | **`RAW=CAL-PRES`** | `0.0204 / -0.0073` | `0.0208 / -0.0056` | `0.0214 / -0.0070` | `0.0218 / -0.0084` | `0.0213 / -0.0068` | **Ultra dar (`0,15 pp`!)** |
+| `multiclass` | **XGB** | **`RAW=CAL-MAPPED`** | `0.0204 / -0.0073` | `0.0208 / -0.0056` | `0.0214 / -0.0070` | `0.0218 / -0.0084` | `0.0213 / -0.0068` | **Ultra dar (`0,15 pp`!)** |
 
 ---
 
@@ -196,7 +196,7 @@ Mevcut `data/processed/weekly/weekly_verified_clean_reference.parquet` (`567` sa
 |---|---|---|---:|---:|---:|---:|---:|---:|
 | `binary` | LR | `RAW = CAL` | `0.9735` | `0.0436` | `-0.0072` | `+0.0027` | `+0.0038` | `60` |
 | `binary` | RF | `CAL-DEFAULT` | `0.9735` | **`0.0367`** | `-0.0087` | **`+0.0262`** | `0.0000` | `60` |
-| `binary` | RF | `CAL-PRESERVED` | **`1.0000`** | **`0.0020`** | `-0.0004` | `+0.0009` | `+0.0000` | `60` |
+| `binary` | RF | `CAL-MAPPED` | **`1.0000`** | **`0.0020`** | `-0.0004` | `+0.0009` | `+0.0000` | `60` |
 | `binary` | RF | `RAW` | **`1.0000`** | `0.0133` | `-0.0025` | `+0.0009` | `+0.0012` | `60` |
 | `binary` | XGB | `CAL-DEFAULT` / `RAW` | `1.0000` / `1.0000` | `0.0047` / `0.0020` | `-0.0014` / `-0.0004` | `+0.0046` / `+0.0013` | `0.0000` | `60` |
 | `multiclass` | LR | `RAW = CAL` | `0.9735` | `0.0954` | `-0.0072` | — | — | `60` |
