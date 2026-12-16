@@ -184,9 +184,14 @@ def train_reference_model(
             best_params = dict(cand)
             best_vs_metrics = m
 
-    # Fit post-hoc probability calibrator strictly on val_calib
+    # Fit post-hoc probability calibrator strictly on val_calib via session-disjoint OOF cross-fitting
     raw_vc_probs = best_model.predict_proba(X_vc)
-    calibrator = fit_calibrator(raw_vc_probs, y_vc, task=task, class_names=class_names)
+    vc_groups = (
+        val_calib_df["weekly_group_id"].to_numpy()
+        if "weekly_group_id" in val_calib_df.columns
+        else None
+    )
+    calibrator = fit_calibrator(raw_vc_probs, y_vc, task=task, class_names=class_names, groups=vc_groups)
     cal_vc_probs = calibrator.transform_proba(raw_vc_probs)
 
     if task == "binary":
@@ -198,7 +203,7 @@ def train_reference_model(
 
     elapsed_s = float(time.perf_counter() - t0)
     manifest: dict[str, Any] = {
-        "bundle_version": "1.0.0",
+        "bundle_version": "1.1.0",
         "model_name": model_name,
         "task": task,
         "label_policy": label_policy,
@@ -209,9 +214,14 @@ def train_reference_model(
         "seed": int(seed),
         "hyperparameters": best_params,
         "calibration_method": calibrator.method,
+        "is_calibrated": bool(calibrator.is_calibrated),
+        "calibration_status": calibrator.calibration_status,
+        "calibration_selection_protocol": calibrator.selection_protocol,
+        "decision_preserving_threshold": float(calibrator.decision_preserving_threshold(0.5)),
         "uncalibratable_classes": calibrator.uncalibratable_classes,
         "val_calib_brier_before": calibrator.val_calib_brier_before,
         "val_calib_brier_after": calibrator.val_calib_brier_after,
+        "val_calib_log_loss": float(vc_metrics["log_loss"]),
         "val_select_primary_metric": float(best_score),
         "val_calib_ece": float(vc_metrics["ece"]),
         "train_seconds": elapsed_s,
