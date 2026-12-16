@@ -1,0 +1,27 @@
+{
+  "matching_key": "(day, flow_id, start_epoch_us)",
+  "ip1_total_rows": 2100814,
+  "cns2022_total_rows": 2099976,
+  "matched_exact_rows": 2099099,
+  "matched_multi_consistent_rows": 10,
+  "ambiguous_conflict_rows": 0,
+  "unmatched_no_cns_rows": 1705,
+  "matched_total_rows": 2099109,
+  "matched_coverage_rate": 0.9991884098259056,
+  "matched_p1_exact_agreement_count": 2027183,
+  "matched_p1_disagreement_count": 71926,
+  "matched_p1_agreement_rate": 0.9657349856534367,
+  "ip1_attempted_count": 9144,
+  "cns2022_attempted_count": 11979,
+  "note": "Exact microsecond-timestamp matching on (day, flow_id, start_epoch_us). Unmatched/ambiguous rows receive no silent default.",
+  "split_integrity_p1_cns2022": {
+    "train_rows": 1259926,
+    "val_select_rows": 210021,
+    "val_calib_rows": 209691,
+    "test_rows": 419471,
+    "excluded_unmatched_or_ambiguous_rows": 1705,
+    "session_overlap_train_val": 0,
+    "session_overlap_val_select_calib": 0,
+    "session_overlap_dev_test": 0
+  }
+}
