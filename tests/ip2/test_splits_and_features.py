@@ -51,6 +51,13 @@ def test_without_ports_and_with_ports_allowlist_counts_and_spec():
         "is_injected_row",
         "label_binary",
         "label_multiclass",
+        "label_wtmc2021",
+        "label_cns2022",
+        "label_source",
+        "label_disagreement",
+        "label_match_status",
+        "attack_context_original",
+        "behavior_type",
     ],
 )
 def test_forbidden_columns_raise_value_error(bad_col: str):
