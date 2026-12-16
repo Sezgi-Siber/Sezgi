@@ -14,6 +14,7 @@ from sezgi.ip2.experiments import (
     run_reference_training,
     run_verified_clean_control_audit,
 )
+from sezgi.ip2.pilot_audit import run_dev_only_pilot_comparison, run_label_and_split_audit
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -40,6 +41,10 @@ def build_parser() -> argparse.ArgumentParser:
     ctrl.add_argument("--model-seed", type=int, default=42)
 
     sub.add_parser("report-observational-e2-e6", help="Generate observational E2/E6 markdown report")
+    sub.add_parser("audit-label-policies", help="Audit WTMC2021 vs CNS2022 labels and 4-way split support")
+    rp = sub.add_parser("run-revised-pilot", help="Run dev-only 6-model calibration comparison (P1-WTMC2021 vs P1-CNS2022)")
+    rp.add_argument("--seed", type=int, default=42)
+    rp.add_argument("--n-jobs", type=int, default=6)
     return p
 
 
@@ -72,6 +77,12 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "report-observational-e2-e6":
         out = generate_observational_e2_e6_report(cfg)
         print(f"Wrote observational E2/E6 report: {out}")
+    elif args.command == "audit-label-policies":
+        res = run_label_and_split_audit(cfg)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+    elif args.command == "run-revised-pilot":
+        cal_df, _ = run_dev_only_pilot_comparison(cfg, seed=args.seed, n_jobs=args.n_jobs)
+        print(f"Completed revised dev-only pilot calibration audit ({len(cal_df)} candidate rows).")
     return 0
 
 
