@@ -1,0 +1,11 @@
+{
+  "label_policy": "P1-CNS2022",
+  "feature_set": "without_ports",
+  "models_evaluated": 6,
+  "unique_scenarios": 960,
+  "total_inferences": 5760,
+  "total_injection_gen_seconds": 10.40149040000506,
+  "total_model_inference_seconds": 66.49856199998976,
+  "wall_clock_seconds": 78.14660159999949,
+  "output_csv": "reports\\ip2\\ip2_verified_clean_control_report.csv"
+}
