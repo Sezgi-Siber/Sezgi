@@ -172,3 +172,40 @@ def test_session_disjoint_calibration_cv_evaluates_all_candidates_and_flags_iden
     assert len(mc_bins["temperature_scaling"]) == 15
     bins = compute_reliability_diagram_bins(y_bin, p_pos, n_bins=10)
     assert sum(int(b["count"]) for b in bins) == n
+
+
+def test_k2_calibration_forces_identity_and_applies_val_select_transfer_gate():
+    rng = np.random.default_rng(11)
+    n = 120
+    y_vc = np.array([0] * 60 + [1] * 60)
+    groups = np.array([f"g{i // 10}" for i in range(n)])
+    p_pos = np.where(y_vc == 1, rng.uniform(0.70, 0.99, n), rng.uniform(0.01, 0.30, n))
+    raw_vc = np.column_stack([1.0 - p_pos, p_pos])
+
+    # 1. Forced identity (e.g. logistic_regression under D-IP2-8 K2)
+    w_forced, rows_f, _ = evaluate_calibration_candidates_cv(
+        raw_vc, y_vc, task="binary", class_names=("Benign", "Attack"), groups=groups, force_identity=True
+    )
+    assert w_forced.method == "identity"
+    assert w_forced.is_calibrated is False
+    assert "forced_K2" in w_forced.calibration_status
+    assert sum(1 for r in rows_f if r["selected_on_val_calib_oof"]) == 1
+
+    # 2. Impossible transfer threshold forces fallback to identity (is_calibrated=False)
+    w_gate, rows_g, _ = evaluate_calibration_candidates_cv(
+        raw_vc,
+        y_vc,
+        task="binary",
+        class_names=("Benign", "Attack"),
+        groups=groups,
+        raw_proba_val_select=raw_vc,
+        y_val_select=y_vc,
+        transfer_max_ece=-0.01,
+    )
+    assert w_gate.method == "identity"
+    assert w_gate.is_calibrated is False
+    assert all(
+        (r["method"] == "identity" and r["passed_val_select_transfer"])
+        or (r["method"] != "identity" and not r["passed_val_select_transfer"])
+        for r in rows_g
+    )
