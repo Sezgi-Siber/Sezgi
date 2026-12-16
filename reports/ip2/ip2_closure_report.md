@@ -1,12 +1,16 @@
 # İP2 Bilimsel Kapanış Raporu (`ip2_closure_report.md`)
 
 - **Proje:** SEZGİ — Özellik Güvenilirliği Farkında Ağ Saldırı Tespiti (TÜBİTAK 2209-A)
-- **Tarih:** 16 Aralık 2026
+- **Tarih:** 16 Aralık 2026 *(Seçenek A — Hafif Ayrıştırma ve Kümelenmiş İstatistiksel Denetim Güncellemesi)*
 - **Branch:** `ip2` *(Henüz `main` ile birleştirilmedi — ekip/danışman onayı beklenmektedir)*
 - **Bağlayıcı Bilimsel Referans:** `2209/2209A_SON_YUKLENECEK.pdf`
-- **Bağlayıcı Sözleşmeler & Kararlar:** `contracts/feature_contract.yaml` (`v1.0.0`), `contracts/label_contract.yaml` (`v2.1.0`), `configs/ip2.yaml` (`v2.0.0`, SHA-256: `015156eeef9779f8ff2791c8a84dab9a85bc32c16cbee7a3ef08bc4e487b2e44`), `D-IP2-1..D-IP2-9`.
+- **Bağlayıcı Sözleşmeler & Kararlar:** `contracts/feature_contract.yaml` (`v1.0.0`), `contracts/label_contract.yaml` (`v2.1.0`), `configs/ip2.yaml` (`v2.0.0`, SHA-256: `015156eeef9779f8ff2791c8a84dab9a85bc32c16cbee7a3ef08bc4e487b2e44`), `D-IP2-1..D-IP2-9` + Seçenek A Ayrıştırma Tamamlaması.
 - **Veri Kümesi Provenance:** `cicids2017_weekly_b_centric_v1.0` (`weekly_b_centric_dataset.parquet`, SHA-256: `b22d322ba9ea23cadd8611e8ad50b9def822369f3ebc4911545836d3434e4fd8`); `Extractor B = GintsEngelen/CICFlowMeter@bdd9644d446a962dde63e44fc960d5523cf5a8f3`.
 - **İP1 Değişmezliği:** İP1 kodları (`src/sezgi/ip1/`), raporları (`reports/ip1/`), özellik sözleşmesi (`contracts/feature_contract.yaml`), ham PCAP dosyaları ve haftalık bölme manifestosu (`data/splits/weekly_split_manifest.csv.gz`) **0 değişiklikle** korunmuştur.
+- **Destekleyici Denetim Raporları:**
+  - `reports/ip2/ip2_final_scientific_audit.md` (bağımsız bilimsel denetim)
+  - `reports/ip2/ip2_raw_calibration_control_report.md` & `reports/ip2/ip2_raw_calibration_control.csv` (`86.400` 3-kol ayrıştırma kontrolü)
+  - `reports/ip2/ip2_clustered_statistical_audit.md` (oturum-kümelenmiş bootstrap, Holm düzeltmesi, `EXP-2E n=105`, 11 kayıtlık uzlaştırma)
 
 ---
 
@@ -14,95 +18,95 @@
 
 | Ölçüt | 2209-A / Onaylı Karar Hedefi | Gerçekleşen Sonuç | Durum |
 |---|---|---|---|
-| **Kütüphane Birim Testleri** | %100 başarılı (`pytest`) | **98 / 98 geçti** (`40` İP1 + `58` İP2, 0 hata, 0 uyarı) | **KARŞILANDI** |
-| **Hata Taksonomisi & Enjeksiyon Matrisi** | `E1, E3, E4, E5` × 4 oran × 3 şiddet × 2 mod × 2 arity × 5 seed = **960 benzersiz senaryo**; `E2/E6` yalnızca gözlemsel | **960/960 benzersiz senaryo** üretildi; `E2/E6` enjeksiyon çağrısı `ValueError` ile engelli ve ayrı gözlemsel raporda (`ip2_observational_e2_e6_report.md`) | **KARŞILANDI** |
-| **Ana Referans Modeller (D-IP2-7)** | `P1-CNS2022`: 3 algoritma × 5 seed × 2 görev × 2 port seti = **60 model** | **60 / 60 model** eğitildi, paketlendi (`models/ip2/P1-CNS2022/`, `61,45 MB`) ve test edildi | **KARŞILANDI** |
-| **Karşılaştırma Protokolü (D-IP2-7)** | `P1-WTMC2021`: 3 algoritma × 5 seed × 2 görev × `without_ports` = **30 model** (aynı `2.099.109` exact-matched akış) | **30 / 30 model** eğitildi, paketlendi (`models/ip2/P1-WTMC2021/`, `40,86 MB`) ve test edildi | **KARŞILANDI** |
-| **Kalibrasyon Politikası (D-IP2-8 K2)** | Mevcut `ip2_val_partition.parquet` sabit; `LR` = `identity` (`is_calibrated=False`); `RF/XGB` = `val_calib` 5-fold OOF + `val_select` aktarım kapısı | `P1-CNS2022`'de `LR 20/20 identity`, `RF/XGB 40/40 calibrated`; `P1-WTMC2021`'de `30/30` aktarım kapısıyla `identity` | **KARŞILANDI** |
-| **EXP-2D Hata Enjeksiyonu (D-IP2-9)** | `P1-CNS2022` `without_ports` **30 model × 960 senaryo = 28.800 inference** | **28.800 / 28.800 inference** tamamlandı (`0` yetersiz havuz) | **KARŞILANDI** |
-| **EXP-2E Kontrol Alt Kümesi (Karar 1)** | `567` `verified_clean` yüksek güvenilirlikli kontrol alt kümesi ayrı raporu | **5.760 inference** (`6 model × 960 senaryo`) tamamlandı; seçilim yanlılığı raporlandı | **KARŞILANDI** |
-| **Nadir Sınıf Şeffaflığı (D-IP2-4)** | `Heartbleed` (`test_support=0`) açıkça işaretlenir; `macro_f1_supported` + `macro_f1_all9` birlikte raporlanır | Tüm 45 çok sınıflı modelde `uncalibratable_classes=Heartbleed`, iki Macro-F1 birlikte raporlandı | **KARŞILANDI** |
+| **Kütüphane Birim Testleri** | %100 başarılı (`pytest`) | **104 / 104 geçti** (`40` İP1 + `64` İP2 — 3 RAW/CAL + 3 istatistiksel denetim testi dahil, 0 hata) | **KARŞILANDI** |
+| **Hata Taksonomisi & Enjeksiyon Matrisi** | `E1, E3, E4, E5` × 4 oran × 3 şiddet × 2 mod × 2 arity × 5 seed = **960 benzersiz senaryo**; `E2/E6` yalnızca gözlemsel | **960/960 benzersiz senaryo** üretildi; `E2/E6` enjeksiyon çağrısı `ValueError` ile engelli ve `ip2_observational_e2_e6_report.md` belgesinde raporlandı | **KARŞILANDI** |
+| **Ana Referans Modeller (D-IP2-7)** | `P1-CNS2022`: 3 algoritma × 5 seed × 2 görev × 2 port seti = **60 model** | **60 / 60 model** eğitildi, paketlendi (`models/ip2/P1-CNS2022/`, `61,45 MB`) ve sabit tutuldu | **KARŞILANDI** |
+| **Karşılaştırma Protokolü (D-IP2-7)** | `P1-WTMC2021`: 3 algoritma × 5 seed × 2 görev × `without_ports` = **30 model** (aynı `2.099.109` exact-matched akış) | **30 / 30 model** eğitildi, paketlendi (`models/ip2/P1-WTMC2021/`, `40,86 MB`) ve sabit tutuldu | **KARŞILANDI** |
+| **Kalibrasyon Politikası (D-IP2-8 K2)** | Mevcut `ip2_val_partition.parquet` sabit; `LR` = `identity` (`is_calibrated=False`); `RF/XGB` = `val_calib` 5-fold OOF + `val_select` aktarım kapısı | `P1-CNS2022`'de `LR 20/20 identity`, `RF/XGB 40/40 calibrated`; `P1-WTMC2021`'de `30/30` `identity`. Prior kayması etkisi Seçenek A ile tamamen ayrıştırıldı | **KARŞILANDI** |
+| **EXP-2D + RAW/CAL Ayrıştırma Kontrolü** | `30` sabit model × `960` senaryo (`28.800` EXP-2D) + `3` karar kolu (`RAW`, `CAL-DEFAULT`, `CAL-PRESERVED` = `86.400` kol) | **28.800/28.800 EXP-2D** korundu + **86.400/86.400 RAW/CAL** kontrolü tamamlandı (`max |diff| = 0.000e+00`) | **KARŞILANDI** |
+| **İstatistiksel Güvenilirlik (Seçenek A)** | Oturum-kümelenmiş bootstrap (`416.006` oturum), hiyerarşik bloklama, %95 GA, Holm düzeltmesi, seed dökümü | `ip2_clustered_statistical_audit.md` tamamlandı (`B=10.000` kesin Multinomial küme-bootstrap + Holm) | **KARŞILANDI** |
+| **EXP-2E Kontrol Alt Kümesi (Karar 1)** | `567` `verified_clean` korunur + `n=105 test-only` ayrı raporlanır (bağımsız genel test sunulmadan) | `567` (`5.760` inf.) korundu + `n=105 test-only` (`17.280` 3-kol) ayrı raporlandı, seçilim yanlılığı belgelendi | **KARŞILANDI** |
+| **Nadir Sınıf & Sayısal Uzlaştırma** | `Heartbleed` (`test_support=0`) işaretlenir; `71.657` vs `71.668` 11 kayıtlık fark uzlaştırılır | Tüm 45 çok sınıflı modelde iki Macro-F1 raporlandı; `71.657 + (6 + 4 + 1) = 71.668` tek tabloda kapatıldı | **KARŞILANDI** |
 
 ---
 
 ## 2. Ana Referans Model Sonuçları (`P1-CNS2022` — 60 Model, 5 Seed Ortalaması ± SS)
 
-Kaynak: `reports/ip2/ip2_reference_models_cns2022.csv` (`test = 419.471` exact-matched akış; sabit seed'ler: `42, 123, 2026, 3407, 7777`).
+Kaynaklar: `reports/ip2/ip2_reference_models_cns2022.csv` (`test = 419.471` exact-matched akış, `416.006` benzersiz oturum; sabit seed'ler: `42, 123, 2026, 3407, 7777`) ve `reports/ip2/ip2_raw_calibration_control.csv` (`without_ports` ham `RAW` referansları).
 
 ### 2.1 İkili Sınıflandırma (`Benign` vs `Attack`)
-| Özellik Seti | Model | Kalibrasyon (`is_cal`) | Macro-F1 (Ort ± SS) | Weighted-F1 | FPR | FNR | AUROC | AUPRC | Brier | ECE | Log Loss |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`without_ports` (77)** | Logistic Regression | `identity` (**False**) | 0.9783 ± 0.0000 | 0.9856 | 0.0160 | 0.0087 | 0.9970 | 0.9777 | 0.0114 | 0.0119 | 0.0907 |
-| **`without_ports` (77)** | Random Forest | `isotonic` (**True**) | 0.9899 ± 0.0016 | 0.9933 | 0.0084 | 0.0003 | 0.9999 | 0.9997 | 0.0051 | 0.0094 | 0.0212 |
-| **`without_ports` (77)** | **XGBoost** | `isotonic` (**True**) | **0.9928 ± 0.0026** | **0.9952** | **0.0060** | **0.0002** | **0.99996** | **0.9997** | 0.0065 | 0.0139 | 0.0297 |
-| `with_ports` (79) | Logistic Regression | `identity` (**False**) | 0.9773 ± 0.0000 | 0.9850 | 0.0165 | 0.0099 | 0.9963 | 0.9731 | 0.0126 | 0.0130 | 0.1081 |
-| `with_ports` (79) | Random Forest | `isotonic` (**True**) | 0.9913 ± 0.0035 | 0.9942 | 0.0072 | 0.0004 | 0.99996 | 0.9998 | 0.0048 | 0.0088 | 0.0180 |
-| `with_ports` (79) | XGBoost | `isotonic` (**True**) | 0.9810 ± 0.0046 | 0.9874 | 0.0160 | 0.00002 | 0.99997 | 0.9998 | 0.0101 | 0.0157 | 0.0372 |
+| Özellik Seti | Model | Kalibrasyon (`is_cal`) | K2 Test Macro-F1 (`CAL-DEF`) | Ham `RAW` Test F1 (`t=0.50`) | K2 FPR / FNR | AUROC | AUPRC | Brier | ECE | Log Loss |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`without_ports` (77)** | Logistic Regression | `identity` (**False**) | 0.9783 ± 0.0000 | 0.9783 | 0.0160 / 0.0087 | 0.9970 | 0.9777 | 0.0114 | 0.0119 | 0.0907 |
+| **`without_ports` (77)** | Random Forest | `isotonic` (**True***) | 0.9899 ± 0.0016 | **0.9956** | 0.0084 / 0.0003 | 0.9999 | 0.9997 | 0.0051 | 0.0094 | 0.0212 |
+| **`without_ports` (77)** | **XGBoost** | `isotonic` (**True***) | **0.9928 ± 0.0026** | **0.9970** | **0.0060 / 0.0002** | **0.99996** | **0.9997** | 0.0065 | 0.0139 | 0.0297 |
+| `with_ports` (79) | Logistic Regression | `identity` (**False**) | 0.9773 ± 0.0000 | — | 0.0165 / 0.0099 | 0.9963 | 0.9731 | 0.0126 | 0.0130 | 0.1081 |
+| `with_ports` (79) | Random Forest | `isotonic` (**True***) | 0.9913 ± 0.0035 | — | 0.0072 / 0.0004 | 0.99996 | 0.9998 | 0.0048 | 0.0088 | 0.0180 |
+| `with_ports` (79) | XGBoost | `isotonic` (**True***) | 0.9810 ± 0.0046 | — | 0.0160 / 0.00002 | 0.99997 | 0.9998 | 0.0101 | 0.0157 | 0.0372 |
+
+*\*İkili `isotonic` kalibratörleri `val_calib`'deki `%54,88` saldırı ön-olasılığı (prior) kayması nedeniyle efektif ham eşiği `0.0179–0.0373` (RF) ve `0.0003–0.0038` (XGB) bandına çekmiştir; ham `RAW` F1 (`0.9956 / 0.9970`) ve ECE (`0.0019`) K2-kalibreli sürümlerden daha iyidir.*
 
 ### 2.2 Dokuz Sınıflı Saldırı Ailesi (`Heartbleed`: `test_support = 0`, `uncalibratable`)
-| Özellik Seti | Model | Kalibrasyon (`is_cal`) | `macro_f1_supported` (8 sınıf, Birincil) | `macro_f1_all9` (9 sınıf, `zero_div=0`) | Weighted-F1 | Brier (MC) | ECE | Log Loss |
-|---|---|---|---:|---:|---:|---:|---:|---:|
-| **`without_ports` (77)** | Logistic Regression | `identity` (**False**) | 0.6408 ± 0.0000 | 0.5696 | 0.9842 | 0.0280 | 0.0125 | 0.1113 |
-| **`without_ports` (77)** | Random Forest | `ovr_platt` (4) / `temp_scaling` (1) (**True**) | 0.9371 ± 0.0252 | 0.8330 | 0.9907 | 0.0141 | 0.0098 | 0.0274 |
-| **`without_ports` (77)** | **XGBoost** | `ovr_platt` (**True**) | **0.9856 ± 0.0043** | **0.8761** | **0.9979** | **0.0041** | **0.0063** | **0.0141** |
-| `with_ports` (79) | Logistic Regression | `identity` (**False**) | 0.6484 ± 0.0000 | 0.5763 | 0.9874 | 0.0235 | 0.0105 | 0.1287 |
-| `with_ports` (79) | Random Forest | `ovr_platt` (**True**) | 0.8970 ± 0.0133 | 0.7973 | 0.9902 | 0.0124 | 0.0073 | 0.0226 |
-| `with_ports` (79) | XGBoost | `ovr_platt` (**True**) | 0.9739 ± 0.0051 | 0.8657 | 0.9971 | 0.0058 | 0.0064 | 0.0206 |
+| Özellik Seti | Model | Kalibrasyon (`is_cal`) | K2 `macro_f1_supported` (8 sınıf, Birincil) | Ham `RAW` `macro_f1_supported` | K2 `macro_f1_all9` (`zero_div=0`) | Weighted-F1 | Brier (MC) | ECE | Log Loss |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| **`without_ports` (77)** | Logistic Regression | `identity` (**False**) | 0.6408 ± 0.0000 | 0.6408 | 0.5696 | 0.9842 | 0.0280 | 0.0125 | 0.1113 |
+| **`without_ports` (77)** | Random Forest | `ovr_platt` (4) / `temp` (1) (**True**) | 0.9371 ± 0.0252 | **0.9667** | 0.8330 | 0.9907 | 0.0141 | 0.0098 | 0.0274 |
+| **`without_ports` (77)** | **XGBoost** | `ovr_platt` (**True**) | **0.9856 ± 0.0043** | **0.9853** | **0.8761** | **0.9979** | **0.0041** | **0.0063** | **0.0141** |
+| `with_ports` (79) | Logistic Regression | `identity` (**False**) | 0.6484 ± 0.0000 | — | 0.5763 | 0.9874 | 0.0235 | 0.0105 | 0.1287 |
+| `with_ports` (79) | Random Forest | `ovr_platt` (**True**) | 0.8970 ± 0.0133 | — | 0.7973 | 0.9902 | 0.0124 | 0.0073 | 0.0226 |
+| `with_ports` (79) | XGBoost | `ovr_platt` (**True**) | 0.9739 ± 0.0051 | — | 0.8657 | 0.9971 | 0.0058 | 0.0064 | 0.0206 |
 
-**Port Ablation Bulgusu (`without_ports` vs `with_ports`):** Port numaralarının eklenmesi, özellikle çok sınıflı `RF` (`0.9371 → 0.8970`), çok sınıflı `XGBoost` (`0.9856 → 0.9739`) ve ikili `XGBoost` (`0.9928 → 0.9810`, `FPR 0.0060 → 0.0160`) test genellemesini düşürmüştür. Bu bulgu, 2209-A'nın `without_ports` profilini ana davranışsal model kümesi olarak seçmesini ampirik olarak doğrulamaktadır.
-
----
-
-## 3. Etiket Protokolü Karşılaştırması (`P1-CNS2022` vs `P1-WTMC2021` — 30 Model, `without_ports`)
-
-Kaynak: `reports/ip2/ip2_reference_models_wtmc2021.csv` (birebir aynı `2.099.109` exact-matched akış ve aynı haftalık split üzerinde).
-
-| Görev | Model | `P1-CNS2022` Test F1 | `P1-WTMC2021` Test F1 | `P1-CNS2022` Kalibrasyon (`is_cal`) | `P1-WTMC2021` Kalibrasyon (`is_cal`) |
-|---|---|---:|---:|---|---|
-| `binary` | LR | 0.9783 | 0.9780 | `identity` (False, K2 forced) | `identity` (False, K2 forced) |
-| `binary` | RF | 0.9899 | 0.9959 | **`isotonic` (True — 5/5)** | `identity` (**False — 5/5 reddedildi**) |
-| `binary` | XGB | 0.9928 | 0.9973 | **`isotonic` (True — 5/5)** | `identity` (**False — 5/5 reddedildi**) |
-| `multiclass` | LR | **0.6408** | 0.6257 | `identity` (False, K2 forced) | `identity` (False, K2 forced) |
-| `multiclass` | RF | 0.9371 | 0.9488 | **`ovr_platt / temp` (True — 5/5)** | `identity` (**False — 5/5 reddedildi**) |
-| `multiclass` | XGB | **0.9856** | 0.9806 | **`ovr_platt` (True — 5/5)** | `identity` (**False — 5/5 reddedildi**) |
-
-**Kritik Yorum:** `P1-WTMC2021`'de `RF` ve `XGBoost` modellerinin **tamamı (`20/20`)** K2 `val_select` aktarım kapısında Perşembe `Infiltration - Portscan` etiket çakışması nedeniyle kalibrasyon başarısızlığı yaşayıp `identity` (`is_calibrated=False`, ham skorlar) konumuna düşmüştür. `P1-CNS2022`'de ise `RF` ve `XGBoost` modellerinin **tamamı (`40/40`)** kapıyı geçerek gerçek kalibre olasılık (`is_calibrated=True`) üretebilmiş ve çok sınıflı `LR`/`XGBoost` Macro-F1'i yükselmiştir.
+**Port Ablation Bulgusu (Oturum-Kümelenmiş Bootstrap + Holm Güncellemesi):** Port eklemesinin tüm modellerde evrensel düşüş ürettiği iddiası düzeltilmiştir. Katı oturum-kümelenmiş bootstrap ($B=10.000$) + Holm düzeltmesinden yalnızca **`binary XGBoost`** (5/5 seed güçlü negatif: `-0.0052 .. -0.0172`, tümü $p_{\text{Holm}}=0.0030$, `FPR 0.0060 → 0.0160`) ve **`binary LR`** (küçük `-0.0010`, $p_{\text{Holm}}=0.0030$) geçmektedir. `binary RF`'de işaret seed'e göre kararsızdır (`3 neg / 2 pos`), `multiclass LR`'de küçük pozitif (`+0.0076`) yönlüdür; `multiclass RF` (`-0.0401`, özellikle `Bot 0.836 → 0.420`) ve `multiclass XGB` (`-0.0116`, `WebAttack 0.971 → 0.828`) 5/5 seed'de tutarlı negatif yönlü nokta tahmini vermekte ancak nadir sınıf oturum desteği darlığı (`Infiltration: 6, WebAttack: 18`) nedeniyle tekil-tohum oturum güven aralıkları genişleyip $m=30$ Holm altında anlamlılığa ulaşmamaktadır. Bu nedenle `without_ports` ana profili, özellikle `binary XGBoost` kanıtı ve ağaç modellerinde tutarlı port-ezberleme yönelimi gerekçesiyle korunmaktadır.
 
 ---
 
-## 4. EXP-2D Kontrollü Hata Enjeksiyonu Sonuçları (30 Model × 960 Senaryo = 28.800 Inference)
+## 3. Etiket Protokolü Karşılaştırması ve Sayısal Uzlaştırma (`P1-CNS2022` vs `P1-WTMC2021`)
 
-Kaynak: `reports/ip2/ip2_exp2d_aggregated_summary.csv` ve `reports/ip2/ip2_exp2d_injection_summary.csv.gz` (`P1-CNS2022`, `without_ports`, `419.471` test akışı, `0` yetersiz havuz).
+Kaynaklar: `reports/ip2/ip2_reference_models_wtmc2021.csv` ve `reports/ip2/ip2_clustered_statistical_audit.md` (Bölüm 3 & 8).
 
-### 4.1 Hata Türü × Model Kırılganlığı (Enjekte Satırlarda Karar Değişimi ve Toplam $\Delta\text{Macro-F1}$)
-| Görev | Model | `E1` Flip / $\Delta$F1 | `E3` Flip / $\Delta$F1 | `E4` Flip / $\Delta$F1 | `E5` Flip / $\Delta$F1 | Maks Flip (En Kötü Senaryo) |
-|---|---|---:|---:|---:|---:|---:|
-| `binary` | LR | `%4,74` / `-0.0060` | `%1,04` / `-0.0012` | `%7,09` / `-0.0092` | `%5,76` / `-0.0074` | `%27,75` (`E4`, $\Delta$F1 `-0.0793`) |
-| `binary` | **RF** | `%5,94` / `-0.0076` | **`%15,01`** / `-0.0189` | **`%15,01`** / `-0.0191` | **`%23,96`** / **`-0.0287`** | **`%78,90`** (`E5`, $\Delta$F1 **`-0.1896`**) |
-| `binary` | XGB | `%2,50` / `-0.0032` | `%1,03` / `-0.0013` | `%1,63` / `-0.0021` | `%1,39` / `-0.0018` | `%14,28` (`E1`, $\Delta$F1 `-0.0411`) |
-| `multiclass` | LR | **`%12,71`** / `-0.0203` | `%2,97` / `-0.0090` | `%10,12` / `-0.0117` | **`%15,88`** / `-0.0123` | `%48,70` (`E5`, $\Delta$F1 `-0.0857`) |
-| `multiclass` | **RF** | `%9,96` / `-0.0215` | **`%14,50`** / `-0.0129` | `%10,99` / `-0.0155` | **`%13,76`** / `-0.0138` | **`%80,12`** (`E3`, $\Delta$F1 **`-0.1540`**) |
-| `multiclass` | XGB | `%6,56` / `-0.0206` | `%0,58` / `-0.0014` | `%1,66` / `-0.0039` | `%0,79` / `-0.0018` | `%14,42` (`E1`, $\Delta$F1 `-0.1260`) |
-
-### 4.2 Fiziksel Tutarlı (`physically_consistent`) vs Ham (`raw`) Enjeksiyon Etkisi
-| Görev | Hata Türü | `raw` Ort. Flip / $\Delta$F1 | `physically_consistent` Ort. Flip / $\Delta$F1 | Artış Katsayısı |
-|---|---|---:|---:|---:|
-| `binary` | `E1` | `%3,05` / `-0.0039` | **`%5,74` / `-0.0074`** | **1.88×** |
-| `binary` | `E3` | `%5,20` / `-0.0065` | **`%6,19` / `-0.0077`** | **1.19×** |
-| `binary` | `E4` | `%5,42` / `-0.0069` | **`%10,39` / `-0.0134`** | **1.92×** |
-| `binary` | `E5` | `%7,98` / `-0.0099` | **`%12,76` / `-0.0154`** | **1.60×** |
-| `multiclass` | `E1` | `%8,18` / `-0.0151` | **`%11,31` / `-0.0264`** | **1.38×** |
-| `multiclass` | `E4` | `%4,62` / `-0.0072` | **`%10,56` / `-0.0135`** | **2.28×** |
-
-**Temel Bilimsel Çıkarım:** Türetilmiş özelliklerin kök hatayla fiziksel olarak tutarlı güncellendiği (`physically_consistent`) hatalar, tüm hata türlerinde ham (`raw`) hatalardan **1,2× – 2,3× daha fazla karar değişimi ve F1 düşüşü** üretmektedir. Ayrıca `high` şiddetli bozulmalarda karar değişim oranı ortalama `%12,68` olup, enjeksiyon oranı (`%1 → %20`) ile toplam $\Delta\text{Macro-F1}$ doğrusal ölçeklenmektedir (`-0.0019 → -0.0348`).
+- **Tek Kaynak Sayısal Uzlaştırma (`2.100.814` İP1 Akışı):** `2.099.109` eşleşen (`2.099.099 matched_exact + 10 matched_multi_consistent`, `0 ambiguous_conflict`) + `1.705 unmatched_no_cns` (`%0,081`). Toplam `71.926` P1 etiket uyuşmazlığının 4-bölme dağılımı: `train: 208 (%0,0165)`, `val_select: 11 (%0,0052)`, **`val_calib: 71.668 (%34,178)`**, `test: 39 (%0,0093)`.
+- **`val_calib` İçindeki `71.657` vs `71.668` (11 Kayıtlık Fark):** `71.657` Perşembe `Benign → Infiltration - Portscan` (`Benign → PortScan`) olayına ek olarak `6` Perşembe `Web Attack - Brute Force → Attempted` (`WebAttack → Benign`), `4` Perşembe `Benign → Infiltration` (`Benign → Infiltration`) ve `1` Salı `SSH-Patator → Attempted` (`BruteForce/Patator → Benign`) olmak üzere tam `11` kayıt (`71.657 + 6 + 4 + 1 = 71.668`) mevcuttur.
+- **Doğru Bilimsel Yorum (Desteklenen vs Desteklenmeyen İddia):** *"P1-CNS2022 genel model doğruluğunu evrensel olarak artırır"* iddiası **desteklenmemektedir** (`train`'in `%99,983`'ü ve `test`'in `%99,991`'i değişmemiştir; ham `binary RF/XGB` test F1'i özdeştir `0.9956–0.9973`). **`P1-CNS2022`'nin istatistiksel olarak kanıtlanmış iki somut katkısı vardır:**
+  1. `val_calib`'deki Perşembe `Infiltration - Portscan` etiket çelişkisini çözerek `RF/XGB` modellerinin K2 `val_select` aktarım kapısını geçmesini sağlamıştır (`P1-WTMC2021`: `0/20` geçti → `P1-CNS2022`: `40/40` geçti).
+  2. Ortak iyileştirilmiş `P1-CNS2022` test referansında değerlendirildiğinde (`seed=42`, oturum-kümelenmiş bootstrap $B=1.000$), `WTMC2021` ile eğitilmiş çok sınıflı `RF` (`0.9119` vs `RAW CNS 0.9763`, `+0.0644`, $p_{\text{Holm}}=0.024$) ve `XGBoost` (`0.9362` vs `0.9933`, `+0.0571`, $p_{\text{Holm}}=0.024$) modelleri `train`'deki `52` `WebAttack-Attempted` kaydını gerçek saldırı öğrenip `test`'teki `19` `Attempted` akışta yanlış pozitif ürettikleri için belirgin biçimde geride kalmaktadır.
 
 ---
 
-## 5. EXP-2E Kontrol Alt Kümesi (`567 verified_clean`) ve Seçilim Yanlılığı Denetimi
+## 4. EXP-2D Hata Enjeksiyonu ve RAW / CAL-DEFAULT / CAL-PRESERVED Ayrıştırması
 
-Kaynak: `reports/ip2/ip2_verified_clean_control_report.csv.gz` (`6 model × 960 senaryo = 5.760 inference`).
-- Yüksek güvenilirlikli `567` akışlık alt kümede `E5` yüksek oran/multi kombinasyonlarında **30 senaryoda** uygun havuz yetersizliği (`eligible_pool_insufficient = True`) açıkça kayıt altına alınmıştır.
-- Tam test kümesi (`419.471` akış) ile karşılaştırıldığında belirgin **seçilim yanlılığı** gözlenmiştir (ör. `binary LR` temiz F1 `0.9783 → 0.7533`, `binary RF E5` flip oranı `%23,96 → %4,88`, `binary XGB E3` flip oranı `%1,03 → %9,07`). Bu bulgu, **Karar 1'in** (yalnızca `567` satırla sınırlı kalmayıp tam veri üzerinde özellik-düzeyinde maskeleme + kontrol alt kümesi birlikte yürütme yaklaşımının) bilimsel gerekliliğini doğrulamaktadır.
+Kaynaklar: Korunan `reports/ip2/ip2_exp2d_injection_summary.csv.gz` (`28.800` satır) + yeni `reports/ip2/ip2_raw_calibration_control.csv` / `_full.csv.gz` (`86.400` kol-satırı; `CAL-DEFAULT` ile `EXP-2D` arasındaki fark `max |diff| = 0.000e+00`).
+
+### 4.1 Üç Karar Mekanizmasında Model Kırılganlığı Ayrıştırması (960 Senaryo × 5 Seed Ortalaması)
+
+| Görev | Model | Karar Kolu | Temiz F1 | Enjekte Flip | $\Delta$Macro-F1 | $\Delta$FPR / $\Delta$FNR | Kırılganlık Kaynağı Ayrıştırması |
+|---|---|---|---:|---:|---:|---:|---|
+| `binary` | **LR** | `RAW = CAL-DEF = CAL-PRES` | `0.9783` | **`%4,66`** | `-0.0060` | `+0.0012 / +0.0140` | **Ham en kırılgan model** (`E4: %7,09`, `E5: %5,76`, FNR baskın) |
+| `binary` | RF | `CAL-DEFAULT` ($t=0.50$) | `0.9899` | `%14,98` | `-0.0186` | `+0.0169 / 0.0000` | Prior-kaymalı `isotonic` (`p_raw≥0.018–0.037`) amplifikasyonu |
+| `binary` | **RF** | **`RAW`** ($t=0.50$) / `CAL-PRES` | **`0.9956`** / `0.9958` | **`%2,21`** / `%1,88` | `-0.0031` / `-0.0026` | `+0.0001 / +0.0091` | **%85,2'si (E3/E4/E5'te %93–99'u) kalibrasyon kaynaklı!** Ham tehdit: `E1 (%6,58)` |
+| `binary` | XGB | `CAL-DEFAULT` ($t=0.50$) | `0.9928` | `%1,64` | `-0.0021` | `+0.0013 / +0.0019` | Düşük eşik `E1` FNR'sini maskeler, `E3/E4/E5` FPR'sini 3–11× artırır |
+| `binary` | **XGB** | **`RAW`** ($t=0.50$) / `CAL-PRES` | **`0.9970`** / `0.9970` | **`%1,87`** / `%1,79` | `-0.0026` / `-0.0025` | `+0.0002 / +0.0072` | **Ham en dayanıklı ağaç**, ancak **`E1` ham duyarlılığı `%6,49` (RF ile özdeş!)** |
+| `multiclass` | **LR** | `RAW = CAL-DEF = CAL-PRES` | `0.6408` | **`%10,42`** | `-0.0133` | — | **Ham en kırılgan model** (`E5: %15,88`, `E1: %12,71`, `E4: %10,12`) |
+| `multiclass` | RF | `CAL-DEFAULT` (`4 ovr, 1 temp`) | `0.9371` | `%12,30` | `-0.0159` | — | `s7777` (`temp`) `%2,44` sabit; 4 `ovr_platt` seed `%14,77` (5,4×) |
+| `multiclass` | **RF** | **`RAW = CAL-PRESERVED`** | **`0.9667`** | **`%2,68`** | `-0.0109` | — | **%78,2'si `ovr_platt` argmax kayması!** 5-seed dar aralık: `%2,44–%2,77` |
+| `multiclass` | XGB | `CAL-DEFAULT` / **`RAW`** | `0.9856` / `0.9853` | `%2,40` / **`%2,11`** | `-0.0069` / `-0.0070` | — | `ovr_platt` kayması minimal (`+0,28 pp`); 1 numaralı tehdit `E1 (%6,59)` |
+
+### 4.2 Ayrıştırma ve Kümelenmiş İstatistik Sonrası Kesinleşen Ana Bulgular
+
+1. **Gerçek Ham Mimari Kırılganlık Sıralaması:** Kalibrasyon karıştırıcısı arındırıldığında (`RAW` ve `CAL-PRESERVED`), önceki `RF >> LR > XGB` görüntüsü tamamen tersine dönmüş; gerçek ham sıralama her iki görevde **`LR > RF ≈ XGB`** olarak kesinleşmiştir (`binary RAW`: `%4,66 > %2,21 ≈ %1,87`; `multiclass RAW`: `%10,42 > %2,68 ≈ %2,11`). Hiyerarşik yapısal-blok ($n=48$, Holm $m=72$) testinde `RAW` kolunda `RF − XGB` farkı `E1/E4/E5`'te anlamsızlaşmış ($p_{\text{Holm}}=1.000$), `binary E3` ve `multiclass E4`'te RF hafifçe daha dayanıklı çıkmıştır; `LR > RF/XGB` ise güçlü biçimde korunmuştur ($p_{\text{Holm}} \le 0.018$).
+2. **İki Bağımsız Bilimsel Katkı:**
+   - **Katkı A (Mimari Duyarlılık):** Ağaç tabanlı NIDS modellerinde (`RF`, `XGBoost`) kalibrasyondan bağımsız **1 numaralı çıkarıcı hatası `E1` (akış yönü / başlangıç paketi atama hatası)** olup her iki modelde neredeyse özdeş `%6,5–%6,6` karar değişimi ve `+2,8%` FNR (saldırı kaçırma) üretmektedir. Doğrusal `LR` ise `E4` (ölçekleme) ve `E5` (şema) hatalarında aşırı kırılgandır.
+   - **Katkı B (Prior-Kaymalı Kalibrasyon Amplifikasyonu):** Gerçek sistemlerde kalibrasyon bölmesinde sınıf ön-olasılığı kayması (`val_calib %54,88` vs `test %20,64`) olduğunda, `isotonic` ve `ovr_platt` gibi karar-sınırı-bükücü kalibratörler çıkarıcı hatalarının karar değişim oranını oturum-kümelenmiş $p_{\text{Holm}}=0.0064$ ile **5×–106×** büyütmektedir (`temperature_scaling` ise argmax'ı `%100` korumaktadır). İzotonik kalibrasyonda `t_cal = g(0.50)` kuralının geniş düz platolar (`0,19–0,99`) nedeniyle eşitlik (tie) ürettiği de açıkça belgelenmiştir.
+3. **`physically_consistent > raw` Etkisi Kalibrasyonsuz Kol'da Daha da Güçlenmiştir:** `RAW` kolunda `E4` (`binary` **11,3×**, `multiclass` **6,7×**), `E3` (`3,2×–4,2×`), `E1` (`1,07×–1,36×`) ve `E5` (`1,19×–1,96×`) oranında artış gözlenmiştir. Hiyerarşik yapısal bloklamada ($n=24$, Holm $m=48$) `RAW` kolunda **17/24** `(görev × model × hata)` hücresi Holm-anlamlıdır (`E4` 6/6, `E1` 5/6, `E3` 5/6, `multiclass XGB` 4/4). Granüler istisnalar şeffafça belgelenmiştir: `binary RAW XGB E1` (fark yok, $p_{\text{Holm}}=1.000$), `E5 medium` (yayılım zinciri yok → `E5` tekdüze olmayan `medium < low < high` semantik şema sırası), `multiclass LR E5 high` (ters yönlü).
+4. **Oran & Havuz Şeffaflığı:** `E3/E4/E5`'te `realized_rate` tam uyumludur (`max |diff| ≤ 1.1e-6`); `E1`'de simetrik/küçük-tamsayı akışlarda no-op elemesi nedeniyle `%2,8–%3,1` göreceli sapma şeffafça `realized_rate` sütununda kayıtlıdır.
+
+---
+
+## 5. EXP-2E Kontrol Alt Kümesi (`567 verified_clean` ve `n=105 test-only` Ayrımı)
+
+Kaynaklar: Korunan `reports/ip2/ip2_verified_clean_control_report.csv.gz` (`567` satır, `5.760` inf.) ve `reports/ip2/ip2_clustered_statistical_audit.md` Bölüm 7 (`n=105 test-only`, `17.280` 3-kol inf.).
+- **Orijinal `567 verified_clean` Alt Kümesi (Değiştirilmedi):** `%37,6 train (213)`, `%37,6 val_calib (213 — 182'si Perşembe Infiltration-Portscan)`, `%6,3 val_select (36)`, `%18,5 test (105)`; `%34,7 error_enriched (197)`; yalnızca 2 sınıf (`PortScan: 494 [%87,1]`, `Benign: 73 [%12,9]`, diğer 7 sınıf `0`).
+- **Ayrıştırılan `n=105 test-only` Alt Kümesi:** `105/105` benzersiz oturum, `PortScan: 94 (%89,5)`, `Benign: 11 (%10,5)`, `Friday: 102 (%97,1) + Thursday: 3 (%2,9)`, `101 unbiased + 4 error_enriched`, **`60 / 960` senaryoda havuz yetersizliği**. `val_calib` karışımı temizlenince `binary LR` temiz F1 `0.7533 → 0.9735` düzelmiş; `binary RF`'de `CAL-DEFAULT (%3,67)` vs `RAW (%1,33)` / `CAL-PRESERVED (%0,20)` ayrımı `%100 dpkt`-temiz test akışlarında dahi doğrulanmıştır.
+- **Kesin Yorum Sınırı:** Ne `567` ne de `n=105` alt kümesi **bağımsız genel test veya çok sınıflı genel model performansı olarak sunulmayacaktır**; her ikisi yalnızca dar kapsamlı yüksek-güvenilirlikli dahili kontrol ve **Karar 1 (özellik-düzeyinde maskeleme)** zorunluluğunun ampirik kanıtıdır.
 
 ---
 
@@ -112,16 +116,43 @@ Kaynak: `reports/ip2/ip2_verified_clean_control_report.csv.gz` (`6 model × 960 
 |---|---|---:|---:|
 | **Ana Model Eğitimi (`P1-CNS2022`)** | 60 model (eğitim + K2 kalibrasyon + test eval) | **66,3 dk** (`3.977 s`) | **61,45 MB** (`models/ip2/P1-CNS2022/`) |
 | **Karşılaştırma Eğitimi (`P1-WTMC2021`)** | 30 model (eğitim + K2 kalibrasyon + test eval) | **36,0 dk** (`2.158 s`) | **40,86 MB** (`models/ip2/P1-WTMC2021/`) |
-| **EXP-2D Enjeksiyon Üretimi** | 960 benzersiz senaryo (`419.471` test akışı) | **3,4 dk** (`201,1 s`) | On-the-fly (0 GB matris) |
-| **EXP-2D Model Inference** | 28.800 model-senaryo değerlendirmesi (30 model) | **38,8 dk** (`2.329,4 s`) | **1,60 MB** (`ip2_exp2d_injection_summary.csv.gz`) |
-| **EXP-2D Toplam Duvar Saati** | Yükleme + üretim + inference + CSV yazımı | **45,3 dk** (`2.717,3 s`) | — |
-| **EXP-2E Kontrol Alt Kümesi** | 5.760 inference (`567` akış × 6 model × 960) | **1,6 dk** (`96 s`) | **0,15 MB** (`ip2_verified_clean_control_report.csv.gz`) |
+| **EXP-2D (K2 Sabit Arşiv)** | 28.800 inf. (`3,4 dk` üretim + `38,8 dk` inf.) | **45,3 dk** (`2.717 s`) | **1,60 MB** (`ip2_exp2d_injection_summary.csv.gz`) |
+| **RAW/CAL 3-Kol Ayrıştırma Kontrolü** | 86.400 kol (`3,3 dk` üretim + `38,2 dk` tek-geçiş inf.) | **50,5 dk** (`3.030 s`) | **0,76 MB** özet + **7,17 MB** tam `.csv.gz` |
+| **Oturum-Kümelenmiş Bootstrap & `EXP-2E n=105`** | $B=1.000/10.000$ küme bootstrap + `17.280` `n=105` kol | **9,9 dk** (`440 s + 153 s`) | `ip2_clustered_statistical_audit.md` |
+| **EXP-2E (`567 verified_clean` Arşivi)** | 5.760 inference (`567` akış × 6 model × 960) | **1,6 dk** (`96 s`) | **0,15 MB** (`ip2_verified_clean_control_report.csv.gz`) |
 
 ---
 
-## 7. Metodolojik Sınırlılıklar ve İP3/İP4 Devir Notları
+## 7. Metodolojik Sınırlılıklar
 
-1. **Keşifsel Pilot Test İncelemesi (D-IP2-6):** İlk `P1-WTMC2021` pilotundaki 6 modelin `test` metriklerinin incelenmiş olması metodolojik sınırlılık olarak korunmaktadır; revize pilot ve K2 kararları `test` verisine bakmadan geliştirme verisinde alınmıştır.
-2. **Nadir Sınıf (`Heartbleed`):** `test_support = 0` (`train: 11`) kabul edilmiş veri kümesi sınırlılığıdır; oturum bütünlüğü korunmuş, desteklenmeyen iddia yapılmamıştır.
-3. **Eşleşmeyen `1.705` Akış (`%0,081`):** `P1-CNS2022` ana protokolünde sessiz varsayılan atanmadan dışlanmıştır; İP1 ve ham WTMC 2021 kayıtlarında korunmaktadır.
-4. **İP3 ve İP4 Hazırlığı:** 60 `P1-CNS2022` sürümlü model paketi (`preprocessor.joblib`, `model.joblib`/`model.ubj`, `calibrator.joblib`, `bundle_manifest.json`) sabit karar eşikleri ve provenans hash'leriyle İP3 (konformal özellik tutarlılık katmanı — saldırı olasılığı kalibrasyonundan bağımsız) ve İP4 (KKS / SHAP ön elemesi / karar değişimi vs yanlış sınıflandırma) için doğrudan tüketilmeye hazırdır.
+1. **Keşifsel Pilot Test İncelemesi (`D-IP2-6`):** İlk `P1-WTMC2021` pilotundaki 6 modelin `test` metriklerinin bir kez incelenmiş olması nedeniyle iç `test` bölmesi *"tek-tur keşifsel denetim sonrası dondurulmuş iç test bölmesi"* olarak raporlanır; tam kör (blind) dış geçerlilik 2209-A **İP6 (`CSE-CIC-IDS2018`)** aşamasında sağlanacaktır.
+2. **Nadir Sınıf Desteği:** `Heartbleed (test=0)`, `Infiltration (test=6)`, `WebAttack (test=18)`, `Bot (test=146)` düşük oturum sayısı nedeniyle çok sınıflı `macro_f1_supported` oturum-bootstrap aralıklarını genişletmektedir.
+3. **`val_calib` Prior Kayması (`%54,88` Attack):** Perşembe `71.657` `Infiltration - Portscan` akışının tamamının `val_calib` içine düşmesi kalibrasyon-kırılganlık etkileşimi üretmiştir; Seçenek A ile tamamen ölçülmüş ve ayrıştırılmıştır.
+4. **Eşleşmeyen `1.705` Akış (`%0,081`):** `P1-CNS2022`'den sessiz varsayılan atanmadan dışlanmış, İP1/WTMC2021 kayıtlarında korunmuştur.
+
+---
+
+## 8. Bilimsel Kapanış Değerlendirmesi: `Conditional Go` → `Go` Yükseltme Kararı ve İP3/İP4 Devir Kuralları
+
+### 8.1 Kapanış Hükmü: **`GO` (İP2 Bilimsel Kapanışa ve İP3 Tasarımına Hazır)**
+
+Önceki bağımsız bilimsel denetimde (`ip2_final_scientific_audit.md`) **`Conditional Go`** verilmesine neden olan tüm açık bilimsel riskler ve engelleyiciler, mevcut 90 model yeniden eğitilmeden ve hiçbir önceki veri/deney çıktısı bozulmadan **Seçenek A** kapsamında tamamen çözülmüştür:
+
+| `Conditional Go` Engelleyicisi | Seçenek A Kapatma Kanıtı | Durum |
+|---|---|---|
+| **1. RF kırılganlığı ile `val_calib` prior-kaymalı kalibrasyonun karışması** | 86.400 kol-satırlık (`RAW`, `CAL-DEFAULT`, `CAL-PRESERVED`) deneyde `max \|diff\| = 0.000e+00` ile ayrıştırıldı: ikili RF'de `%85,2` (`E3/E4/E5`: `%93–99`), çok sınıflı RF'de `%78,2` kalibrasyon kaynaklı; gerçek ham sıralama `LR > RF ≈ XGB` ve 1 numaralı ham ağaç tehdidi `E1` olarak kanıtlandı. | **KAPATILDI** |
+| **2. `n=28.800` sözde-tekrarlamalı $p$-değerleri ve çoklu test kontrolü eksikliği** | `416.006` benzersiz oturum üzerinde kesin Multinomial oturum-kümelenmiş bootstrap ($B=10.000/1.000$) + hiyerarşik yapısal senaryo bloklaması + Holm-Bonferroni düzeltmesi uygulandı; hangi iddiaların korunduğu, hangilerinin düştüğü/işaret değiştirdiği şeffafça belgelendi. | **KAPATILDI** |
+| **3. `EXP-2E` (`567`) `train/val` karışımının belirsizliği** | `567` arşivi bozulmadan `n=105 test-only` (`94 PortScan, 11 Benign`) 3-kol denetimi ayrı raporlandı ve bağımsız genel test olmadığı açıkça sınırlandı. | **KAPATILDI** |
+| **4. `71.657` vs `71.668` 11 satırlık uzlaştırma boşluğu** | Resmî `attach_four_way_split()` üzerinden tam 11 satır (`6 Web Brute Force Attempted + 4 Infiltration + 1 SSH-Patator Attempted`) ve `2.100.814` akışın tamamı tek kaynak tabloda uzlaştırıldı. | **KAPATILDI** |
+| **5. Önceki kapanış raporundaki 5 aşırı genelleme** | Port ablasyonu, CNS2022 doğruluğu, RF kırılganlığı, EXP-2E ve E5 şiddet monotonluğu ifadelerinin tamamı bu kapanış raporunda kalibre edildi. | **KAPATILDI** |
+
+Bu kanıtlarla **İP2, `Conditional Go` seviyesinden `Go` seviyesine yükseltilmiştir.** *(Not: `ip2 → main` merge işlemi ve İP3 implementasyonu, ekip ve danışman onayı alınmadan başlatılmayacaktır.)*
+
+### 8.2 İP3 ve İP4 İçin Bağlayıcı Devir Kuralları
+
+1. **İP3 (Konformal Özellik Güvenilirliği Katmanı):**
+   - İP3, saldırı olasılıklarını ($P(y \mid x)$) değil, koşullu özellik regresyon artıklarını ($s_j(x)$) kalibre edecektir; dolayısıyla saldırı kalibrasyonundan tamamen bağımsızdır.
+   - Ancak `val_calib` içindeki `71.657` Perşembe `Infiltration - Portscan` akışının oluşturabileceği **kovaryat kayması (covariate shift)** nedeniyle, İP3 tasarımında gün ve saldırı ailesi bazlı **grup-koşullu konformal kapsam (group-conditional coverage)** denetimi baştan zorunlu kontrol maddesi olarak tanımlanacaktır.
+2. **İP4 (KKS, Birleşik Risk Skoru ve B0–B5 Karşılaştırması — Önerilen `D-IP2-10` Kuralı):**
+   - İP4'te sabit model, sabit ön işleme ve sabit karar eşiği kullanılacağından, çıkarıcı-hatası duyarlılığının prior-kaymalı eşik bükülmesiyle tekrar karışmaması için İP4 birincil değerlendirmelerinde **karar-sınırı-koruyucu çıkarım kolu (`RAW` veya `temperature_scaling` / prior-düzeltmeli kalibrasyon)** esas alınacak; prior-kaymalı `CAL-DEFAULT` (`isotonic`/`ovr_platt`) yalnızca *"prior-kaymalı kalibrasyon stres testi"* olarak ayrı raporlanacaktır.
+   - Aynı akışın temiz ve bozulmuş sürümlerindeki **karar değişimi (decision flip)** ile **gerçek yanlış sınıflandırma (misclassification)** sonuç değişkenleri ayrı tutulmaya devam edecektir.
