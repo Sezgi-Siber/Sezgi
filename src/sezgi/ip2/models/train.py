@@ -135,6 +135,9 @@ def train_reference_model(
     n_jobs: int = -1,
     fast_smoke: bool = False,
     fixed_params: dict[str, Any] | None = None,
+    force_identity_calibration: bool = False,
+    transfer_max_ece: float = 0.025,
+    transfer_max_f1_drop: float = 0.015,
 ) -> ModelBundle:
     """Train, select hyperparameters on val_select, and calibrate strictly on val_calib (zero test leakage)."""
     t0 = time.perf_counter()
@@ -184,26 +187,45 @@ def train_reference_model(
             best_params = dict(cand)
             best_vs_metrics = m
 
-    # Fit post-hoc probability calibrator strictly on val_calib via session-disjoint OOF cross-fitting
+    # Fit post-hoc probability calibrator strictly on dev splits (D-IP2-8 K2: val_calib OOF + val_select transfer)
+    raw_vs_probs = best_model.predict_proba(X_vs)
     raw_vc_probs = best_model.predict_proba(X_vc)
     vc_groups = (
         val_calib_df["weekly_group_id"].to_numpy()
         if "weekly_group_id" in val_calib_df.columns
         else None
     )
-    calibrator = fit_calibrator(raw_vc_probs, y_vc, task=task, class_names=class_names, groups=vc_groups)
+    calibrator = fit_calibrator(
+        raw_vc_probs,
+        y_vc,
+        task=task,
+        class_names=class_names,
+        groups=vc_groups,
+        force_identity=force_identity_calibration,
+        raw_proba_val_select=raw_vs_probs,
+        y_val_select=y_vs,
+        transfer_max_ece=transfer_max_ece,
+        transfer_max_f1_drop=transfer_max_f1_drop,
+    )
     cal_vc_probs = calibrator.transform_proba(raw_vc_probs)
+    cal_vs_probs = calibrator.transform_proba(raw_vs_probs)
 
     if task == "binary":
         vc_metrics = compute_binary_metrics(y_vc, (cal_vc_probs[:, 1] >= 0.5).astype(int), cal_vc_probs[:, 1])
+        vs_cal_metrics = compute_binary_metrics(y_vs, (cal_vs_probs[:, 1] >= 0.5).astype(int), cal_vs_probs[:, 1])
+        vs_cal_primary = float(vs_cal_metrics["macro_f1"])
     else:
         vc_metrics = compute_multiclass_metrics(
             y_vc, np.argmax(cal_vc_probs, axis=1), cal_vc_probs, class_names=class_names
         )
+        vs_cal_metrics = compute_multiclass_metrics(
+            y_vs, np.argmax(cal_vs_probs, axis=1), cal_vs_probs, class_names=class_names
+        )
+        vs_cal_primary = float(vs_cal_metrics["macro_f1_supported"])
 
     elapsed_s = float(time.perf_counter() - t0)
     manifest: dict[str, Any] = {
-        "bundle_version": "1.1.0",
+        "bundle_version": "1.2.0",
         "model_name": model_name,
         "task": task,
         "label_policy": label_policy,
@@ -213,6 +235,7 @@ def train_reference_model(
         "class_names": list(class_names),
         "seed": int(seed),
         "hyperparameters": best_params,
+        "calibration_policy": "K2",
         "calibration_method": calibrator.method,
         "is_calibrated": bool(calibrator.is_calibrated),
         "calibration_status": calibrator.calibration_status,
@@ -222,8 +245,11 @@ def train_reference_model(
         "val_calib_brier_before": calibrator.val_calib_brier_before,
         "val_calib_brier_after": calibrator.val_calib_brier_after,
         "val_calib_log_loss": float(vc_metrics["log_loss"]),
-        "val_select_primary_metric": float(best_score),
         "val_calib_ece": float(vc_metrics["ece"]),
+        "val_select_primary_metric": float(best_score),
+        "val_select_cal_primary_metric": vs_cal_primary,
+        "val_select_cal_ece": float(vs_cal_metrics["ece"]),
+        "val_select_cal_log_loss": float(vs_cal_metrics["log_loss"]),
         "train_seconds": elapsed_s,
         "provenance": dict(provenance),
     }
