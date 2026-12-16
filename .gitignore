@@ -21,6 +21,7 @@ data/archive/
 # Large uncompressed EXP-2D/2E CSVs and per-model confusion matrix dumps (compressed .csv.gz & summaries stay tracked)
 reports/ip2/ip2_exp2d_injection_summary.csv
 reports/ip2/ip2_verified_clean_control_report.csv
+reports/ip2/ip2_raw_calibration_control_full.csv
 reports/ip2/confusion_matrices/
 reports/ip2/ip2_injection_pilot_24.csv
 reports/ip2/ip2_reference_model_results.csv
