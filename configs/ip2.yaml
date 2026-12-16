@@ -1,9 +1,11 @@
 # SEZGI IP2 Configuration — Controlled Error Injection & Reference Models
 # Binding reference: 2209A_SON_YUKLENECEK.pdf & docs/design/ip2_design.md
-version: "1.0.0"
+# Pinned Decisions: D-IP2-1..D-IP2-9 (Approved 2026-12-16)
+version: "2.0.0"
 
 provenance:
-  label_source: "ip1_wtmc2021_deterministic"
+  label_source: "distrinet_cns2022_exact"
+  comparison_label_source: "ip1_wtmc2021_deterministic_matched_subset"
   extractor_version: "GintsEngelen/CICFlowMeter@bdd9644d446a962dde63e44fc960d5523cf5a8f3"
   dataset_version: "cicids2017_weekly_b_centric_v1.0"
 
@@ -14,7 +16,11 @@ seeds:
   - 3407
   - 7777
 
-label_policy: "P1"
+# D-IP2-7: P1-CNS2022 primary (60 models), P1-WTMC2021 comparison (30 models, without_ports, matched 2,099,109 flows)
+label_policy: "P1-CNS2022"
+comparison_label_policy: "P1-WTMC2021"
+comparison_feature_sets:
+  - "without_ports"
 optional_sensitivity_policies:
   - "P2"
   - "P3"
@@ -32,12 +38,29 @@ models:
   - "random_forest"
   - "xgboost"
 
+# D-IP2-8 (K2): Keep existing ip2_val_partition.parquet; LR -> identity (is_calibrated=false);
+# RF/XGB -> val_calib 5-fold GroupKFold OOF + val_select transfer gate
 validation:
   select_ratio: 0.5
   group_col: "weekly_group_id"
   time_col: "start_epoch_us"
 
+calibration:
+  policy: "K2"
+  force_identity_models:
+    - "logistic_regression"
+  cv_folds: 5
+  val_select_transfer_max_ece: 0.025
+  val_select_transfer_max_f1_drop: 0.015
+
+# D-IP2-9: EXP-2D scope = P1-CNS2022 without_ports 30 models x 960 scenarios = 28,800 inferences
 injection:
+  exp2d_policy: "P1-CNS2022"
+  exp2d_feature_sets:
+    - "without_ports"
+  exp2d_tasks:
+    - "binary"
+    - "multiclass"
   error_types:
     - "E1"
     - "E3"
