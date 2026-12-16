@@ -7,7 +7,12 @@ import pandas as pd
 import pytest
 
 from sezgi.ip2.models.bundle import load_model_bundle, save_model_bundle
-from sezgi.ip2.models.metrics import compute_binary_metrics, compute_multiclass_metrics
+from sezgi.ip2.models.calibrate import CalibratorWrapper, evaluate_calibration_candidates_cv
+from sezgi.ip2.models.metrics import (
+    compute_binary_metrics,
+    compute_multiclass_metrics,
+    compute_reliability_diagram_bins,
+)
 from sezgi.ip2.models.preprocess import FlowPreprocessor
 from sezgi.ip2.models.train import train_reference_model
 
@@ -119,3 +124,51 @@ def test_train_calibrate_save_load_all_models_and_tasks(tmp_path: Path, model_na
         assert 0.0 <= bm["macro_f1"] <= 1.0
         assert 0.0 <= bm["fpr"] <= 1.0
         assert 0.0 <= bm["fnr"] <= 1.0
+        assert bm["log_loss"] >= 0.0
+
+
+def test_session_disjoint_calibration_cv_evaluates_all_candidates_and_flags_identity():
+    rng = np.random.default_rng(7)
+    n = 150
+    y_bin = np.array([0] * 75 + [1] * 75)
+    groups = np.array([f"g{i // 10}" for i in range(n)])
+    # Overconfident raw probabilities
+    p_pos = np.where(y_bin == 1, rng.uniform(0.75, 0.99, n), rng.uniform(0.01, 0.25, n))
+    raw_bin = np.column_stack([1.0 - p_pos, p_pos])
+
+    wrapper, rows, rel_bins = evaluate_calibration_candidates_cv(
+        raw_bin, y_bin, task="binary", class_names=("Benign", "Attack"), groups=groups, n_splits=5
+    )
+    methods = {r["method"] for r in rows}
+    assert methods == {"identity", "platt", "isotonic"}
+    assert sum(1 for r in rows if r["selected_on_val_calib_oof"]) == 1
+    assert set(rel_bins.keys()) == {"identity", "platt", "isotonic"}
+    assert len(rel_bins["identity"]) == 15
+    assert "oof_log_loss" in rows[0]
+    assert "decision_agreement_preserving_threshold" in rows[0]
+
+    # Identity explicitly marked as NOT calibrated
+    id_wrap = CalibratorWrapper(
+        task="binary",
+        method="identity",
+        params=None,
+        uncalibratable_classes=[],
+        val_calib_brier_before=0.1,
+        val_calib_brier_after=0.1,
+    )
+    assert id_wrap.is_calibrated is False
+    assert id_wrap.calibration_status == "uncalibrated_identity_raw_scores"
+
+    # Multiclass candidates (identity, temperature_scaling, ovr_platt)
+    y_mc = np.array([0] * 50 + [1] * 50 + [2] * 50)
+    raw_mc = np.full((n, 3), 0.1)
+    for i, c in enumerate(y_mc):
+        raw_mc[i, c] = 0.8
+    mc_wrap, mc_rows, mc_bins = evaluate_calibration_candidates_cv(
+        raw_mc, y_mc, task="multiclass", class_names=("Benign", "DoS", "PortScan"), groups=groups, n_splits=5
+    )
+    assert {r["method"] for r in mc_rows} == {"identity", "temperature_scaling", "ovr_platt"}
+    assert sum(1 for r in mc_rows if r["selected_on_val_calib_oof"]) == 1
+    assert len(mc_bins["temperature_scaling"]) == 15
+    bins = compute_reliability_diagram_bins(y_bin, p_pos, n_bins=10)
+    assert sum(int(b["count"]) for b in bins) == n
