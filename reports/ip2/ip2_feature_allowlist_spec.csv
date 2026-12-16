@@ -1,0 +1,80 @@
+column_name,source_category,group,unit,verifiability_status,in_without_ports,in_with_ports,rationale
+flow_duration,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+tot_fwd_pkts,canonical_76,fwd_bwd_counts,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+tot_bwd_pkts,canonical_76,fwd_bwd_counts,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+totlen_fwd_pkts,canonical_76,fwd_bwd_counts,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+totlen_bwd_pkts,canonical_76,fwd_bwd_counts,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_pkt_len_max,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_pkt_len_min,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_pkt_len_mean,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_pkt_len_std,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_pkt_len_max,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_pkt_len_min,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_pkt_len_mean,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_pkt_len_std,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+flow_byts_s,canonical_76,rates,bytes_per_s,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+flow_pkts_s,canonical_76,rates,packets_per_s,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+flow_iat_mean,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+flow_iat_std,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+flow_iat_max,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+flow_iat_min,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_iat_tot,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_iat_mean,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_iat_std,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_iat_max,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_iat_min,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_iat_tot,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_iat_mean,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_iat_std,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_iat_max,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_iat_min,canonical_76,duration_iat,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_psh_flags,canonical_76,flags,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_psh_flags,canonical_76,flags,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_urg_flags,canonical_76,flags,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_urg_flags,canonical_76,flags,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_header_len,canonical_76,header_window,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_header_len,canonical_76,header_window,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_pkts_s,canonical_76,rates,packets_per_s,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_pkts_s,canonical_76,rates,packets_per_s,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+pkt_len_min,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+pkt_len_max,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+pkt_len_mean,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+pkt_len_std,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+pkt_len_var,canonical_76,length_stats,bytes_squared,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fin_flag_cnt,canonical_76,flags,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+syn_flag_cnt,canonical_76,flags,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+rst_flag_cnt,canonical_76,flags,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+psh_flag_cnt,canonical_76,flags,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+ack_flag_cnt,canonical_76,flags,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+urg_flag_cnt,canonical_76,flags,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+cwe_flag_cnt,canonical_76,flags,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+ece_flag_cnt,canonical_76,flags,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+down_up_ratio,canonical_76,fwd_bwd_counts,ratio,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+pkt_size_avg,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_seg_size_avg,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+bwd_seg_size_avg,canonical_76,length_stats,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_byts_b_avg,canonical_76,bulk,bytes,non_verifiable,True,True,Canonical bulk/subflow feature kept in reference models; excluded from verified-clean error metrics (D-IP2-2).
+fwd_pkts_b_avg,canonical_76,bulk,count,non_verifiable,True,True,Canonical bulk/subflow feature kept in reference models; excluded from verified-clean error metrics (D-IP2-2).
+fwd_blk_rate_avg,canonical_76,bulk,bytes_per_s,non_verifiable,True,True,Canonical bulk/subflow feature kept in reference models; excluded from verified-clean error metrics (D-IP2-2).
+bwd_byts_b_avg,canonical_76,bulk,bytes,non_verifiable,True,True,Canonical bulk/subflow feature kept in reference models; excluded from verified-clean error metrics (D-IP2-2).
+bwd_pkts_b_avg,canonical_76,bulk,count,non_verifiable,True,True,Canonical bulk/subflow feature kept in reference models; excluded from verified-clean error metrics (D-IP2-2).
+bwd_blk_rate_avg,canonical_76,bulk,bytes_per_s,non_verifiable,True,True,Canonical bulk/subflow feature kept in reference models; excluded from verified-clean error metrics (D-IP2-2).
+subflow_fwd_pkts,canonical_76,subflow,count,non_verifiable,True,True,Canonical bulk/subflow feature kept in reference models; excluded from verified-clean error metrics (D-IP2-2).
+subflow_fwd_byts,canonical_76,subflow,bytes,non_verifiable,True,True,Canonical bulk/subflow feature kept in reference models; excluded from verified-clean error metrics (D-IP2-2).
+subflow_bwd_pkts,canonical_76,subflow,count,non_verifiable,True,True,Canonical bulk/subflow feature kept in reference models; excluded from verified-clean error metrics (D-IP2-2).
+subflow_bwd_byts,canonical_76,subflow,bytes,non_verifiable,True,True,Canonical bulk/subflow feature kept in reference models; excluded from verified-clean error metrics (D-IP2-2).
+init_fwd_win_byts,canonical_76,header_window,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+init_bwd_win_byts,canonical_76,header_window,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_act_data_pkts,canonical_76,fwd_bwd_counts,count,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+fwd_seg_size_min,canonical_76,header_window,bytes,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+active_mean,canonical_76,active_idle,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+active_std,canonical_76,active_idle,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+active_max,canonical_76,active_idle,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+active_min,canonical_76,active_idle,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+idle_mean,canonical_76,active_idle,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+idle_std,canonical_76,active_idle,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+idle_max,canonical_76,active_idle,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+idle_min,canonical_76,active_idle,us,verifiable,True,True,Canonical behavioral flow feature (verified via dpkt).
+protocol,transport_protocol_addon,protocol,protocol_number,protocol_header,True,True,L4 protocol number (TCP/UDP/Other) required to interpret TCP flags/windows; one-hot encoded on train only.
+src_port,port_ablation_addon,port,port,protocol_header,False,True,Included ONLY in 'with_ports' ablation experiment per 2209-A Section 2.2.
+dst_port,port_ablation_addon,port,port,protocol_header,False,True,Included ONLY in 'with_ports' ablation experiment per 2209-A Section 2.2.
