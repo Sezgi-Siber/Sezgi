@@ -108,6 +108,8 @@ class FeatureZScoreBaseline:
         pair_ids: np.ndarray | None = None,
         reliability_masks: FeatureReliabilityMasks | None = None,
     ) -> FeatureZScoreBaseline:
+        if len(train_df) == 0:
+            raise ValueError("FeatureZScoreBaseline.fit requires at least 1 training row.")
         _assert_train_only_splits(splits, "FeatureZScoreBaseline")
         x_raw = _extract_verifiable_array(train_df, self.cfg)
         x_clean = _apply_karar1_cell_nan_mask(x_raw, self.cfg, pair_ids, reliability_masks)
@@ -134,12 +136,14 @@ class FeatureZScoreBaseline:
         self._is_fitted = True
         return self
 
-    def score_cells(self, df: pd.DataFrame) -> np.ndarray:
+    def score_cells(self, df: pd.DataFrame, *, allow_extra_metadata: bool = False) -> np.ndarray:
         """Return finite cell-level anomaly scores (N, 66); higher means more anomalous."""
         if not self._is_fitted or self._means is None or self._stds is None:
             raise RuntimeError("FeatureZScoreBaseline must be fit on train before scoring.")
-        x_raw = _extract_verifiable_array(df, self.cfg)
+        x_raw = _extract_verifiable_array(df, self.cfg, allow_extra_metadata=allow_extra_metadata)
         n_rows, n_feat = x_raw.shape
+        if n_rows == 0:
+            return np.zeros((0, n_feat), dtype=np.float64)
         out = np.empty((n_rows, n_feat), dtype=np.float64)
         urg_set = set(self._urg_indices)
 
@@ -155,9 +159,12 @@ class FeatureZScoreBaseline:
             out[:, j] = scores_j
         return out
 
-    def score_flows(self, df: pd.DataFrame) -> np.ndarray:
+    def score_flows(self, df: pd.DataFrame, *, allow_extra_metadata: bool = False) -> np.ndarray:
         """Return flow-level anomaly score max_j z_ij (N,)."""
-        return np.max(self.score_cells(df), axis=1)
+        cells = self.score_cells(df, allow_extra_metadata=allow_extra_metadata)
+        if cells.shape[0] == 0:
+            return np.zeros(0, dtype=np.float64)
+        return np.max(cells, axis=1)
 
     def save(self, out_path: Path) -> Path:
         if not self._is_fitted:
@@ -215,6 +222,8 @@ class _MultivariateFlowBaseline:
         group_ids: np.ndarray | None,
         day_series: np.ndarray | None,
     ) -> np.ndarray:
+        if len(train_df) == 0:
+            raise ValueError(f"{type(self).__name__}.fit requires at least 1 training row.")
         _assert_train_only_splits(splits, type(self).__name__)
         if group_ids is not None and len(train_df) > self.max_rows:
             sub_idx = subsample_train_by_sessions(
@@ -275,7 +284,9 @@ class _MultivariateFlowBaseline:
         self._scaler = scaler
         return x_scaled
 
-    def _transform_with_penalties(self, df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def _transform_with_penalties(
+        self, df: pd.DataFrame, *, allow_extra_metadata: bool = False
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         if (
             not self._is_fitted
             or self._medians is None
@@ -283,8 +294,15 @@ class _MultivariateFlowBaseline:
             or self._kept_col_mask is None
         ):
             raise RuntimeError(f"{type(self).__name__} must be fit on train before scoring.")
-        x_raw = _extract_verifiable_array(df, self.cfg)
+        x_raw = _extract_verifiable_array(df, self.cfg, allow_extra_metadata=allow_extra_metadata)
         n_rows = x_raw.shape[0]
+        if n_rows == 0:
+            n_kept = int(np.sum(self._kept_col_mask))
+            return (
+                np.zeros((0, n_kept), dtype=np.float64),
+                np.zeros(0, dtype=np.float64),
+                np.zeros(0, dtype=np.float64),
+            )
         n_nonfinite = np.sum(~np.isfinite(x_raw), axis=1).astype(np.float64)
         x_urg = x_raw[:, list(self._urg_indices)]
         n_nonzero_urg = np.sum(np.isfinite(x_urg) & (x_urg != 0.0), axis=1).astype(np.float64)
@@ -333,6 +351,8 @@ class IsolationForestBaseline(_MultivariateFlowBaseline):
         group_ids: np.ndarray | None = None,
         day_series: np.ndarray | None = None,
     ) -> IsolationForestBaseline:
+        if len(train_df) < 2:
+            raise ValueError("MahalanobisBaseline.fit requires at least 2 training rows for covariance estimation.")
         x_scaled = self._fit_preprocessor(
             train_df,
             splits=splits,
@@ -352,9 +372,13 @@ class IsolationForestBaseline(_MultivariateFlowBaseline):
         self._is_fitted = True
         return self
 
-    def score_flows(self, df: pd.DataFrame) -> np.ndarray:
+    def score_flows(self, df: pd.DataFrame, *, allow_extra_metadata: bool = False) -> np.ndarray:
         """Return finite flow anomaly scores (N,); higher = more anomalous."""
-        x_scaled, n_nonfinite, n_nonzero_urg = self._transform_with_penalties(df)
+        x_scaled, n_nonfinite, n_nonzero_urg = self._transform_with_penalties(
+            df, allow_extra_metadata=allow_extra_metadata
+        )
+        if x_scaled.shape[0] == 0:
+            return np.zeros(0, dtype=np.float64)
         assert self._model is not None
         # Negate decision_function so higher score consistently indicates greater anomaly
         raw_anom = -self._model.decision_function(x_scaled).astype(np.float64)
@@ -416,6 +440,8 @@ class MahalanobisBaseline(_MultivariateFlowBaseline):
         group_ids: np.ndarray | None = None,
         day_series: np.ndarray | None = None,
     ) -> MahalanobisBaseline:
+        if len(train_df) < 2:
+            raise ValueError("MahalanobisBaseline.fit requires at least 2 training rows for covariance estimation.")
         x_scaled = self._fit_preprocessor(
             train_df,
             splits=splits,
@@ -430,9 +456,13 @@ class MahalanobisBaseline(_MultivariateFlowBaseline):
         self._is_fitted = True
         return self
 
-    def score_flows(self, df: pd.DataFrame) -> np.ndarray:
+    def score_flows(self, df: pd.DataFrame, *, allow_extra_metadata: bool = False) -> np.ndarray:
         """Return finite Mahalanobis anomaly distances (N,); higher = more anomalous."""
-        x_scaled, n_nonfinite, n_nonzero_urg = self._transform_with_penalties(df)
+        x_scaled, n_nonfinite, n_nonzero_urg = self._transform_with_penalties(
+            df, allow_extra_metadata=allow_extra_metadata
+        )
+        if x_scaled.shape[0] == 0:
+            return np.zeros(0, dtype=np.float64)
         assert self._cov is not None
         sq_dist = np.maximum(0.0, self._cov.mahalanobis(x_scaled).astype(np.float64))
         return np.sqrt(sq_dist) + 100.0 * n_nonfinite + 50.0 * n_nonzero_urg
