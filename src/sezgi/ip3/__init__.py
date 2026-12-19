@@ -17,6 +17,13 @@ from sezgi.ip3.config import (
     get_full_gbdt_predictors_for,
     load_ip3_config,
 )
+from sezgi.ip3.conformal import (
+    ConformalSuite,
+    audit_conformal_coverage,
+    compute_capped_day_weights,
+    compute_effective_sample_size,
+    select_conformal_method_on_val_select,
+)
 from sezgi.ip3.dag import (
     CANONICAL_DAG_EDGES,
     FeatureDependencyDAG,
@@ -58,6 +65,11 @@ __all__ = [
     "build_group_kfold_splits",
     "resolve_xgb_device",
     "subsample_train_by_sessions",
+    "ConformalSuite",
+    "audit_conformal_coverage",
+    "compute_capped_day_weights",
+    "compute_effective_sample_size",
+    "select_conformal_method_on_val_select",
     "CANONICAL_DAG_EDGES",
     "FeatureDependencyDAG",
     "build_feature_dependency_dag",
