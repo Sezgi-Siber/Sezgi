@@ -1,5 +1,15 @@
 """SEZGI IP3 — Feature Reliability Layer, Conformal Calibration & Error Propagation."""
 
+from sezgi.ip3.conditional import (
+    ConditionalRegressorSuite,
+    DegenerateConstantEstimator,
+    SignedLogTransformer,
+    TargetConditionalModel,
+    apply_karar1_training_masks,
+    build_group_kfold_splits,
+    resolve_xgb_device,
+    subsample_train_by_sessions,
+)
 from sezgi.ip3.config import (
     IP3Config,
     compute_config_hash,
@@ -40,6 +50,14 @@ __all__ = [
     "load_ip3_config",
     "get_full_gbdt_predictors_for",
     "get_cross_gbdt_predictors_for",
+    "ConditionalRegressorSuite",
+    "DegenerateConstantEstimator",
+    "SignedLogTransformer",
+    "TargetConditionalModel",
+    "apply_karar1_training_masks",
+    "build_group_kfold_splits",
+    "resolve_xgb_device",
+    "subsample_train_by_sessions",
     "CANONICAL_DAG_EDGES",
     "FeatureDependencyDAG",
     "build_feature_dependency_dag",
