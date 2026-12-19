@@ -429,3 +429,170 @@ def test_cli_parser_and_ip1_ip2_frozen_contracts_unmodified(ip3_cfg: IP3Config) 
     assert Path("contracts/feature_contract.yaml").exists()
     assert Path("contracts/label_contract.yaml").exists()
     assert Path("reports/ip2/ip2_closure_report.md").exists()
+
+
+def test_build_t1_pilot_96_and_t2_full_960_scenario_grids(ip3_cfg: IP3Config) -> None:
+    from sezgi.ip3.evaluate import build_t1_pilot_specs, build_t2_full_specs
+
+    t1_specs = build_t1_pilot_specs(ip3_cfg)
+    t2_specs = build_t2_full_specs(ip3_cfg)
+    assert len(t1_specs) == 96
+    assert len(t2_specs) == 960
+    assert len({s.scenario_id for s in t1_specs}) == 96
+    assert len({s.scenario_id for s in t2_specs}) == 960
+    assert {s.rate for s in t1_specs} == {0.05, 0.20}
+    assert {s.seed for s in t1_specs} == {42}
+    assert {s.rate for s in t2_specs} == {0.01, 0.05, 0.10, 0.20}
+    assert {s.seed for s in t2_specs} == set(ip3_cfg.seeds)
+
+
+def test_evaluate_real_error_split_keeps_unbiased_enriched_and_baselines_separate(
+    ip3_cfg: IP3Config,
+) -> None:
+    from sezgi.ip3.baselines import (
+        FeatureZScoreBaseline,
+        IsolationForestBaseline,
+        MahalanobisBaseline,
+    )
+    from sezgi.ip3.evaluate import build_real_error_eval_table, evaluate_real_error_split
+
+    pipe, _ = _build_fitted_tiny_pipeline(ip3_cfg)
+    df_tr = _make_synthetic_flow_df(ip3_cfg, n_rows=60, seed=10)
+    z_det = FeatureZScoreBaseline(ip3_cfg).fit(df_tr, splits=np.full(60, "train", dtype=object))
+    if_det = IsolationForestBaseline(ip3_cfg, n_estimators=20, seed=42).fit(df_tr, splits=np.full(60, "train", dtype=object))
+    mh_det = MahalanobisBaseline(ip3_cfg).fit(df_tr, splits=np.full(60, "train", dtype=object))
+
+    # Build 12 pairs in val_select: 6 unbiased + 6 error_enriched, with genuine corrupted values on error cells
+    n_pairs = 12
+    feat_df = _make_synthetic_flow_df(ip3_cfg, n_rows=n_pairs, seed=303)
+    pair_ids = [f"wednesday:p_{i}" for i in range(n_pairs)]
+    feat_df.insert(0, "weekly_pair_id", pair_ids)
+
+    ve_rows = []
+    for i, pid in enumerate(pair_ids):
+        skind = "unbiased" if i < 6 else "error_enriched"
+        is_err_row = (i % 2 == 0)
+        if is_err_row:
+            feat_df.loc[i, "flow_duration"] = -999.0
+        for feat in ip3_cfg.verifiable_66:
+            if feat == "flow_duration" and is_err_row:
+                adj, is_err, nr = "a_error", True, False
+            elif feat == "pkt_len_mean" and i == 11:
+                adj, is_err, nr = "both_error_agree", False, True
+            else:
+                adj, is_err, nr = "both_correct", False, False
+            ve_rows.append(
+                {
+                    "weekly_pair_id": pid,
+                    "feature": feat,
+                    "extractor": "extractor_a",
+                    "adjudication": adj,
+                    "is_error": is_err,
+                    "needs_review": nr,
+                    "usable_as_error_label": not nr,
+                    "sample_kind": skind,
+                }
+            )
+    ve_df = pd.DataFrame(ve_rows)
+    meta_df = pd.DataFrame(
+        {
+            "weekly_pair_id": pair_ids,
+            "weekly_group_id": [f"vs_sess_{i}" for i in range(n_pairs)],
+            "four_way_split": ["val_select"] * n_pairs,
+        }
+    )
+
+    real_tbl = build_real_error_eval_table(ve_df, meta_df, ip3_cfg, split_name="val_select", extractor="extractor_a")
+    res = evaluate_real_error_split(
+        pipe,
+        feat_df,
+        real_tbl,
+        enable_r33=True,
+        baselines={"zscore": z_det, "iforest": if_det, "mahalanobis": mh_det},
+        n_bootstrap=40,
+        seed=42,
+    )
+    assert set(res.keys()) == {"unbiased", "error_enriched"}
+    for stratum, expected_role in (
+        ("unbiased", "primary_real_validation"),
+        ("error_enriched", "exploratory_error_enriched"),
+    ):
+        s_res = res[stratum]
+        assert s_res["role"] == expected_role
+        assert s_res["r33_enabled"] is True
+        assert s_res["pilot_feasibility_threshold"] == pytest.approx(0.80)
+        assert s_res["pilot_threshold_is_binding_h2_target"] is False
+        assert s_res["n_sessions"] == 6 and s_res["n_flows"] == 6
+        assert 0.0 <= s_res["sezgi_cell_auroc_bootstrap"]["point_estimate"] <= 1.0
+        assert 0.0 <= s_res["sezgi_flow_auroc_bootstrap"]["point_estimate"] <= 1.0
+        assert set(s_res["baselines_flow_auroc"].keys()) == {"zscore", "iforest", "mahalanobis"}
+        assert "zscore" in s_res["baselines_cell_auroc"]
+
+
+def test_evaluate_baselines_and_ablation_paired_bootstrap_and_train_combiner_builder(
+    ip3_cfg: IP3Config,
+) -> None:
+    from sezgi.ip2.features import FeatureReliabilityMasks
+    from sezgi.ip3.baselines import (
+        FeatureZScoreBaseline,
+        IsolationForestBaseline,
+        MahalanobisBaseline,
+    )
+    from sezgi.ip3.evaluate import (
+        build_train_synthetic_combiner_dataset,
+        evaluate_baselines_and_ablation,
+    )
+
+    pipe, _ = _build_fitted_tiny_pipeline(ip3_cfg)
+    df_tr = _make_synthetic_flow_df(ip3_cfg, n_rows=40, seed=10)
+    z_det = FeatureZScoreBaseline(ip3_cfg).fit(df_tr, splits=np.full(40, "train", dtype=object))
+    if_det = IsolationForestBaseline(ip3_cfg, n_estimators=20, seed=42).fit(df_tr, splits=np.full(40, "train", dtype=object))
+    mh_det = MahalanobisBaseline(ip3_cfg).fit(df_tr, splits=np.full(40, "train", dtype=object))
+
+    df_vs = _make_synthetic_flow_df(ip3_cfg, n_rows=30, seed=88)
+    specs = [
+        InjectionSpec("E4", 0.20, "high", "raw", "single", 42),
+        InjectionSpec("E4", 0.20, "high", "physically_consistent", "single", 42),
+    ]
+    ab_df = evaluate_baselines_and_ablation(
+        pipe,
+        df_vs,
+        group_ids=np.array([f"vs_g_{i}" for i in range(30)], dtype=object),
+        specs=specs,
+        baselines={"zscore": z_det, "iforest": if_det, "mahalanobis": mh_det},
+        n_bootstrap=40,
+        seed=42,
+    )
+    assert {"sezgi_r33_off", "sezgi_r33_on", "zscore", "iforest", "mahalanobis"} <= set(ab_df["arm"])
+    assert {"flow_auroc", "ci_low", "ci_high", "delta_vs_sezgi_r33_off", "p_value_paired", "p_value_holm"} <= set(
+        ab_df.columns
+    )
+
+    # Train synthetic combiner builder must reject non-train splits & mask Karar 1 bad/ambiguous cells as -1
+    pair_ids = np.array([f"monday:tr_{i}" for i in range(40)], dtype=object)
+    masks = FeatureReliabilityMasks(
+        non_verifiable_features=frozenset(ip3_cfg.non_verifiable_10),
+        verified_pair_ids=frozenset([str(pair_ids[0])]),
+        cell_status={(str(pair_ids[0]), "flow_duration"): "needs_review"},
+    )
+    with pytest.raises(ValueError, match="train"):
+        build_train_synthetic_combiner_dataset(
+            df_tr,
+            splits=np.full(40, "val_select", dtype=object),
+            specs=[specs[0]],
+            cfg=ip3_cfg,
+        )
+
+    ev_dfs, y_cells = build_train_synthetic_combiner_dataset(
+        df_tr,
+        splits=np.full(40, "train", dtype=object),
+        specs=[specs[0]],
+        cfg=ip3_cfg,
+        pair_ids=pair_ids,
+        reliability_masks=masks,
+    )
+    assert ev_dfs.shape == (40, len(ip3_cfg.schema_universe_67))
+    assert y_cells.shape == (40, 66)
+    assert y_cells[0, ip3_cfg.verifiable_66.index("flow_duration")] == -1
+    assert int(np.sum(y_cells == 1)) > 0
+
