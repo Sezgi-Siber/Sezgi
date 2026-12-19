@@ -10,6 +10,8 @@ from typing import Sequence
 from sezgi.ip3.config import load_ip3_config
 from sezgi.ip3.evaluate import (
     load_ip3_development_splits,
+    orchestrate_t1_calibrate,
+    orchestrate_t1_train,
     verify_freeze_manifest,
     write_freeze_manifest,
 )
@@ -96,6 +98,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps(report, indent=2, sort_keys=True))
         return 0
 
+    if args.command == "train":
+        res = orchestrate_t1_train(
+            cfg,
+            device=args.device,
+            max_rows=args.max_rows,
+            out_dir=args.out_dir,
+        )
+        print(json.dumps({k: str(v) for k, v in res.items()}, indent=2, sort_keys=True))
+        return 0
+
+    if args.command == "calibrate":
+        res = orchestrate_t1_calibrate(cfg, models_dir=args.models_dir)
+        print(json.dumps({k: str(v) for k, v in res.items()}, indent=2, sort_keys=True))
+        return 0
+
     if args.command == "freeze-t1":
         manifest = write_freeze_manifest(cfg, args.pipeline_dir, args.out)
         print(f"Wrote T1 freeze manifest to {args.out} ({len(manifest['pipeline_artifacts_sha256'])} artifacts).")
@@ -108,8 +125,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     print(
-        f"Command '{args.command}' is wired for Task 8 orchestration after Task 2 (sezgi.ip3.rules) "
-        "integration and explicit training approval."
+        f"Command '{args.command}' requires a fitted pipeline bundle (run 'train' and 'calibrate' first)."
     )
     return 0
 
