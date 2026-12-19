@@ -7,6 +7,11 @@ from sezgi.ip3.config import (
     get_full_gbdt_predictors_for,
     load_ip3_config,
 )
+from sezgi.ip3.dag import (
+    CANONICAL_DAG_EDGES,
+    FeatureDependencyDAG,
+    build_feature_dependency_dag,
+)
 from sezgi.ip3.interfaces import (
     ConditionalEstimatorProtocol,
     ConditionalPrediction,
@@ -22,6 +27,12 @@ from sezgi.ip3.interfaces import (
     assert_no_test_split_in_t1,
     extract_schema_and_gbdt_matrices,
 )
+from sezgi.ip3.root_cause import (
+    RootCauseAttributor,
+    combine_effective_p_values,
+    compute_anomaly_weights,
+    compute_hit_rate_at_k,
+)
 
 __all__ = [
     "IP3Config",
@@ -29,6 +40,13 @@ __all__ = [
     "load_ip3_config",
     "get_full_gbdt_predictors_for",
     "get_cross_gbdt_predictors_for",
+    "CANONICAL_DAG_EDGES",
+    "FeatureDependencyDAG",
+    "build_feature_dependency_dag",
+    "RootCauseAttributor",
+    "combine_effective_p_values",
+    "compute_anomaly_weights",
+    "compute_hit_rate_at_k",
     "RuleEvaluationResult",
     "ConditionalPrediction",
     "ConformalMethodMeta",
