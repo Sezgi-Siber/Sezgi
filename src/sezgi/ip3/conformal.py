@@ -2,12 +2,15 @@
 
 Coverage scope & theoretical boundaries:
 - C0 (marginal) and C1 (Protocol-Mondrian) finite-sample coverage guarantees (>= 1 - alpha) hold
-  ONLY under exchangeability (marginal for C0, within-protocol for C1) and ONLY on calibration-
+  ONLY under exchangeability (marginal for C0, within-protocol for C1), ONLY on calibration-
   eligible feature cells under Karar 1 (the 66 verifiable features excluding known natural_b_error,
-  needs_review, and non-finite cells). No unconditional 95% guarantee is claimed for all traffic.
+  needs_review, and non-finite cells), and ONLY for the unmodified conformal outputs
+  (p_values_full, conformal_intervals_95) — NEVER for downstream combined reliability scores (r_j, U).
 - C2 (capped inverse-day weighting) is strictly an exploratory drift-mitigation heuristic with NO
   finite-sample theoretical guarantee (D-IP3-3: theoretical_status='exploratory_heuristic',
-  is_theoretically_guaranteed=False).
+  is_theoretically_guaranteed=False). Its w_test = w_max_group substitution is conservative ONLY
+  under the unverified condition w*(X_test) <= w_max_group, which is NOT established under
+  unknown P_test (e.g., zero Friday UDP support in val_calib).
 """
 
 from __future__ import annotations
@@ -97,8 +100,10 @@ class _SortedCalibrationPool:
         w_sorted = w[order]
 
         total_w = float(w_sorted.sum())
-        # Conservative test-point weight: w_test = 1.0 for unweighted C0/C1 (+1 finite-sample correction),
-        # and w_test = w_max_group for day-free C2 capped inverse-day weighting (upper envelope over w_test <= w_max).
+        # Test-point weight: w_test = 1.0 for unweighted C0/C1 (+1 finite-sample correction).
+        # For day-free exploratory C2 (capped inverse-day weighting), w_test = w_max_group forms a
+        # conservative upper envelope ONLY under the UNVERIFIED condition w*(X_test) <= w_max_group;
+        # because true P_test is unknown, this assumption is not verified and C2 remains exploratory.
         w_max = float(np.max(w_sorted))
         # suffix_weight_sum[i] = sum_{m=i}^{n-1} w_sorted[m], suffix_weight_sum[n] = 0.0
         suffix = np.empty(s_sorted.size + 1, dtype=np.float64)
