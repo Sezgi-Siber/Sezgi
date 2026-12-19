@@ -646,4 +646,70 @@ def test_conformal_boundary_and_negative_cases(ip3_cfg: IP3Config, tmp_path: Pat
         ConformalSuite.load(saved_path, tampered_cfg)
 
 
+def test_conformal_exact_finite_sample_math_ties_quantiles_and_c2_formula(
+    ip3_cfg: IP3Config,
+) -> None:
+    from sezgi.ip3.conformal import ConformalSuite, _SortedCalibrationPool, compute_capped_day_weights
+
+    # 1. Exact (+1) finite-sample p-values & 95% quantile index ceil((1 - alpha) * (n + 1))
+    for n, expected_q95 in ((99, 95.0), (100, 96.0), (19, 19.0)):
+        scores = np.arange(1.0, n + 1.0, dtype=np.float32)
+        pool = _SortedCalibrationPool.from_scores(scores, weights=None, alphas=(0.01, 0.05, 0.10))
+        assert pool.quantile(0.05) == pytest.approx(expected_q95)
+        # Duality check: score == q95 has p > 0.05; next strictly larger distinct score has p <= 0.05
+        p_at_q = float(pool.p_values(np.array([expected_q95], dtype=np.float32))[0])
+        assert p_at_q > 0.05
+        if expected_q95 < n:
+            p_above_q = float(pool.p_values(np.array([expected_q95 + 1.0], dtype=np.float32))[0])
+            assert p_above_q <= 0.05
+        # Exact (+1) numerator & denominator at boundary points
+        p_min_q = float(pool.p_values(np.array([0.5], dtype=np.float32))[0])
+        p_max_q = float(pool.p_values(np.array([n + 1.0], dtype=np.float32))[0])
+        assert p_min_q == pytest.approx((1.0 + n) / (n + 1.0), rel=1e-6)
+        assert p_max_q == pytest.approx(1.0 / (n + 1.0), rel=1e-6)
+
+    # Tiny n=18 at alpha=0.05: ceil(0.95 * 19) = 19 > 18 => exact conservative quantile is +inf
+    pool_tiny = _SortedCalibrationPool.from_scores(
+        np.arange(1.0, 19.0, dtype=np.float32), weights=None, alphas=(0.05,)
+    )
+    assert np.isposinf(pool_tiny.quantile(0.05))
+    assert float(pool_tiny.p_values(np.array([999.0], dtype=np.float32))[0]) == pytest.approx(1.0 / 19.0, rel=1e-6)
+
+    # 2. Conservative tie handling: S = [1, 2, 2, 2, 5] -> at q = 2, count(S_i >= 2) == 4 -> p(2) = (1 + 4) / 6
+    tie_pool = _SortedCalibrationPool.from_scores(
+        np.array([1.0, 2.0, 2.0, 2.0, 5.0], dtype=np.float32), weights=None, alphas=(0.05,)
+    )
+    assert float(tie_pool.p_values(np.array([2.0], dtype=np.float32))[0]) == pytest.approx(5.0 / 6.0, rel=1e-6)
+    assert float(tie_pool.p_values(np.array([2.0001], dtype=np.float32))[0]) == pytest.approx(2.0 / 6.0, rel=1e-6)
+
+    # 3. Exact C2 capped inverse-day weighting formula with conservative w_test = w_max_group
+    days = np.array(["thursday"] * 80 + ["wednesday"] * 20, dtype=object)
+    w = compute_capped_day_weights(days, w_cap=10.0)
+    # 80/20 = 4.0 <= 10.0 -> thursday weight=1.0, wednesday weight=4.0, w_max=4.0, sum(w)=160.0
+    assert np.allclose(w[:80], 1.0)
+    assert np.allclose(w[80:], 4.0)
+    s_w = np.concatenate([np.full(80, 1.0), np.full(20, 3.0)]).astype(np.float32)
+    w_pool = _SortedCalibrationPool.from_scores(s_w, weights=w, alphas=(0.05,))
+    # Query q = 2.0 -> calibration points >= 2.0 are the 20 wednesday rows (weight sum = 80.0)
+    # Formula: (w_max + sum_{S_i >= q} w_i) / (w_max + sum w_i) = (4 + 80) / (4 + 160) = 84 / 164
+    assert float(w_pool.p_values(np.array([2.0], dtype=np.float32))[0]) == pytest.approx(84.0 / 164.0, rel=1e-6)
+    # Query q = 3.0 (exact tie with wednesday rows) -> conservative >= includes all 20 wednesday rows
+    assert float(w_pool.p_values(np.array([3.0], dtype=np.float32))[0]) == pytest.approx(84.0 / 164.0, rel=1e-6)
+    # Query q = 4.0 (> max) -> minimum p = w_max / (w_max + W) = 4 / 164
+    assert float(w_pool.p_values(np.array([4.0], dtype=np.float32))[0]) == pytest.approx(4.0 / 164.0, rel=1e-6)
+
+    # Audit provenance records exact scheme & test-weight policy
+    s_full, s_cross, protocol, d_arr = _make_conformal_calibration_arrays(n_tcp=600, n_udp=600, n_other=120)
+    suite = ConformalSuite(ip3_cfg)
+    suite.fit(s_full, s_cross, protocol, d_arr, splits=np.full(len(protocol), "val_calib", dtype=object))
+    audit = suite.calibration_audit_df()
+    assert set(audit[audit["method"] == "C0"]["weighting_scheme"]) == {"unweighted"}
+    assert set(audit[audit["method"] == "C0"]["test_weight_policy"]) == {"unit_plus_one"}
+    assert set(audit[audit["method"] == "C1"]["weighting_scheme"]) == {"unweighted"}
+    assert set(audit[audit["method"] == "C1"]["test_weight_policy"]) == {"unit_plus_one"}
+    assert set(audit[audit["method"] == "C2"]["weighting_scheme"]) == {"capped_inverse_day_weighting"}
+    assert set(audit[audit["method"] == "C2"]["test_weight_policy"]) == {"conservative_w_max_group"}
+
+
+
 
