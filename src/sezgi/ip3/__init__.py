@@ -39,6 +39,16 @@ from sezgi.ip3.dag import (
     FeatureDependencyDAG,
     build_feature_dependency_dag,
 )
+from sezgi.ip3.evaluate import (
+    build_real_error_eval_table,
+    clustered_bootstrap_auroc,
+    holm_bonferroni_adjust,
+    load_ip3_development_splits,
+    run_t1_pilot,
+    run_t2_sealed_test,
+    verify_freeze_manifest,
+    write_freeze_manifest,
+)
 from sezgi.ip3.interfaces import (
     ConditionalEstimatorProtocol,
     ConditionalPrediction,
@@ -53,6 +63,12 @@ from sezgi.ip3.interfaces import (
     RuleEvaluationResult,
     assert_no_test_split_in_t1,
     extract_schema_and_gbdt_matrices,
+)
+from sezgi.ip3.pipeline import (
+    ReliabilityPipeline,
+    load_rule_engine_or_raise,
+    score_scenario_with_clean_cache,
+    validate_rule_engine_contract,
 )
 from sezgi.ip3.root_cause import (
     RootCauseAttributor,
@@ -89,6 +105,18 @@ __all__ = [
     "CANONICAL_DAG_EDGES",
     "FeatureDependencyDAG",
     "build_feature_dependency_dag",
+    "ReliabilityPipeline",
+    "load_rule_engine_or_raise",
+    "score_scenario_with_clean_cache",
+    "validate_rule_engine_contract",
+    "load_ip3_development_splits",
+    "build_real_error_eval_table",
+    "clustered_bootstrap_auroc",
+    "holm_bonferroni_adjust",
+    "write_freeze_manifest",
+    "verify_freeze_manifest",
+    "run_t1_pilot",
+    "run_t2_sealed_test",
     "RootCauseAttributor",
     "combine_effective_p_values",
     "compute_anomaly_weights",
