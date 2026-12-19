@@ -1,4 +1,14 @@
-"""Split conformal calibrators (C0 reference, C1 Protocol-Mondrian, exploratory C2 day-weighted) and coverage auditor."""
+"""Split conformal calibrators (C0 reference, C1 Protocol-Mondrian, exploratory C2 capped inverse-day weighting).
+
+Coverage scope & theoretical boundaries:
+- C0 (marginal) and C1 (Protocol-Mondrian) finite-sample coverage guarantees (>= 1 - alpha) hold
+  ONLY under exchangeability (marginal for C0, within-protocol for C1) and ONLY on calibration-
+  eligible feature cells under Karar 1 (the 66 verifiable features excluding known natural_b_error,
+  needs_review, and non-finite cells). No unconditional 95% guarantee is claimed for all traffic.
+- C2 (capped inverse-day weighting) is strictly an exploratory drift-mitigation heuristic with NO
+  finite-sample theoretical guarantee (D-IP3-3: theoretical_status='exploratory_heuristic',
+  is_theoretically_guaranteed=False).
+"""
 
 from __future__ import annotations
 
@@ -62,29 +72,33 @@ class _SortedCalibrationPool:
         weights: np.ndarray | None,
         alphas: tuple[float, ...],
     ) -> _SortedCalibrationPool:
-        s = np.asarray(scores, dtype=np.float64)
-        fin = np.isfinite(s)
-        s = s[fin]
+        s_f64 = np.asarray(scores, dtype=np.float64)
+        fin = np.isfinite(s_f64)
+        s_f32 = s_f64[fin].astype(np.float32)
+        fin32 = np.isfinite(s_f32)
+        s = s_f32[fin32]
         if s.size == 0:
-            # Degenerate empty fallback: p=1.0 for finite, quantile=0.0
+            # Degenerate empty fallback: p=1.0 for finite, quantile=+inf (unconstrained interval)
             return cls(
                 scores=np.zeros(0, dtype=np.float32),
                 suffix_weight_sum=np.zeros(1, dtype=np.float64),
                 total_weight=0.0,
                 w_max=1.0,
-                quantiles={float(a): 0.0 for a in alphas},
+                quantiles={float(a): float("inf") for a in alphas},
             )
 
         w = (
             np.ones(s.size, dtype=np.float64)
             if weights is None
-            else np.asarray(weights, dtype=np.float64)[fin]
+            else np.asarray(weights, dtype=np.float64)[fin][fin32]
         )
         order = np.argsort(s, kind="mergesort")
         s_sorted = s[order]
         w_sorted = w[order]
 
         total_w = float(w_sorted.sum())
+        # Conservative test-point weight: w_test = 1.0 for unweighted C0/C1 (+1 finite-sample correction),
+        # and w_test = w_max_group for day-free C2 capped inverse-day weighting (upper envelope over w_test <= w_max).
         w_max = float(np.max(w_sorted))
         # suffix_weight_sum[i] = sum_{m=i}^{n-1} w_sorted[m], suffix_weight_sum[n] = 0.0
         suffix = np.empty(s_sorted.size + 1, dtype=np.float64)
@@ -97,11 +111,11 @@ class _SortedCalibrationPool:
         for alpha in alphas:
             target = (1.0 - float(alpha)) * denom - 1e-12
             idx = int(np.searchsorted(cum_w, target, side="left"))
-            idx = min(idx, s_sorted.size - 1)
-            quantiles[float(alpha)] = float(s_sorted[idx])
+            # Exact finite-sample split conformal quantile: +inf when (1 - alpha) * (W + w_test) > W
+            quantiles[float(alpha)] = float("inf") if idx >= s_sorted.size else float(s_sorted[idx])
 
         return cls(
-            scores=s_sorted.astype(np.float32),
+            scores=s_sorted,
             suffix_weight_sum=suffix,
             total_weight=total_w,
             w_max=w_max,
@@ -109,19 +123,19 @@ class _SortedCalibrationPool:
         )
 
     def p_values(self, query_scores: np.ndarray) -> np.ndarray:
-        """Compute conformal p-values via O(log n) searchsorted (non-finite -> w_max / (total_w + w_max))."""
+        """Compute exact float64 conformal p-values via O(log n) searchsorted (non-finite -> w_max / (total_w + w_max))."""
         q = np.asarray(query_scores, dtype=np.float32)
         denom = self.total_weight + self.w_max
         if self.scores.size == 0 or denom <= 0.0:
-            return np.ones(q.shape, dtype=np.float32)
+            return np.ones(q.shape, dtype=np.float64)
 
         min_p = float(self.w_max / denom)
-        out = np.full(q.shape, min_p, dtype=np.float32)
+        out = np.full(q.shape, min_p, dtype=np.float64)
         fin = np.isfinite(q)
         if fin.any():
             idx = np.searchsorted(self.scores, q[fin], side="left")
             p_fin = (self.w_max + self.suffix_weight_sum[idx]) / denom
-            out[fin] = np.clip(p_fin, 0.0, 1.0).astype(np.float32)
+            out[fin] = np.clip(p_fin, 0.0, 1.0)
         return out
 
     def quantile(self, alpha: float = 0.05) -> float:
@@ -157,7 +171,7 @@ def _build_karar1_clean_mask(
 
 
 class ConformalSuite:
-    """Implements C0 (Marginal Reference), C1 (Protocol-Mondrian), and C2 (Exploratory Day-Weighted) on val_calib."""
+    """Implements C0 (Marginal Reference), C1 (Protocol-Mondrian), and C2 (Exploratory Capped Inverse-Day Weighting)."""
 
     def __init__(self, cfg: IP3Config) -> None:
         self.cfg = cfg
@@ -247,6 +261,8 @@ class ConformalSuite:
                     {
                         "kind": kind,
                         "method": "C0",
+                        "weighting_scheme": "unweighted",
+                        "test_weight_policy": "unit_plus_one",
                         "theoretical_status": "theoretical_marginal_reference",
                         "is_theoretically_guaranteed": True,
                         "w_cap": float("nan"),
@@ -285,6 +301,8 @@ class ConformalSuite:
                         {
                             "kind": kind,
                             "method": "C1",
+                            "weighting_scheme": "unweighted",
+                            "test_weight_policy": "unit_plus_one",
                             "theoretical_status": "protocol_mondrian_reference",
                             "is_theoretically_guaranteed": True,
                             "w_cap": float("nan"),
@@ -304,7 +322,7 @@ class ConformalSuite:
                     )
                 self._c1_pools[kind].append(c1_map)
 
-                # --- C2: Exploratory Day-Balanced Weighted Heuristic (w_cap sensitivity grid) ---
+                # --- C2: Exploratory Capped Inverse-Day Weighting (w_cap sensitivity grid) ---
                 for w_cap in self.c2_w_cap_grid:
                     wk = _w_cap_key(w_cap)
                     w_all = compute_capped_day_weights(d_j, w_cap=w_cap)
@@ -354,6 +372,8 @@ class ConformalSuite:
                             {
                                 "kind": kind,
                                 "method": "C2",
+                                "weighting_scheme": "capped_inverse_day_weighting",
+                                "test_weight_policy": "conservative_w_max_group",
                                 "theoretical_status": "exploratory_heuristic",
                                 "is_theoretically_guaranteed": False,
                                 "w_cap": float(w_cap),
@@ -428,9 +448,9 @@ class ConformalSuite:
         method: str,
         wk: str | None,
     ) -> tuple[np.ndarray, np.ndarray]:
-        """Return (p_values (N, F), q_95 (N, F)) strictly label-free and day-free."""
+        """Return (p_values float64 (N, F), q_95 float32 (N, F)) strictly label-free and day-free."""
         n_rows, n_feat = s_mat.shape
-        p_out = np.empty((n_rows, n_feat), dtype=np.float32)
+        p_out = np.empty((n_rows, n_feat), dtype=np.float64)
         q95_out = np.empty((n_rows, n_feat), dtype=np.float32)
 
         if method == "C0":
@@ -585,7 +605,12 @@ def audit_conformal_coverage(
     attack_family: np.ndarray | None = None,
     alphas: tuple[float, ...] = (0.01, 0.05, 0.10),
 ) -> pd.DataFrame:
-    """Audit marginal, protocol-wise, day-wise, (day, protocol), and optional attack-family coverage & widths."""
+    """Audit coverage & interval widths across scopes strictly for Karar 1 calibration-eligible verifiable cells.
+
+    Note: Reported coverage pertains exclusively to the 66 verifiable features under Karar 1 cell
+    eligibility (excluding non_verifiable features, natural_b_error, and needs_review), not
+    unconditionally to all network traffic.
+    """
     p_vals = np.asarray(result.p_values_full, dtype=np.float64)
     widths = np.asarray(
         result.conformal_intervals_95[:, :, 1] - result.conformal_intervals_95[:, :, 0],
