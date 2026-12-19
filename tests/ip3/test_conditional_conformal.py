@@ -284,3 +284,366 @@ def test_subsample_train_by_sessions_preserves_entire_sessions_deterministically
         assert int(np.sum(groups[idx1] == g)) == 4
     assert selected_groups.isdisjoint(unselected_groups)
 
+
+# =============================================================================
+# Task 5 TDD Tests: Conformal Calibrators (C0 Ref, C1 Mondrian, Exploratory C2)
+# =============================================================================
+
+
+def _make_conformal_calibration_arrays(
+    n_tcp: int = 600,
+    n_udp: int = 600,
+    n_other: int = 120,
+    seed: int = 42,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    n_tot = n_tcp + n_udp + n_other
+    protocol = np.concatenate(
+        [
+            np.full(n_tcp, 6, dtype=np.int64),
+            np.full(n_udp, 17, dtype=np.int64),
+            np.full(n_other, 0, dtype=np.int64),
+        ]
+    )
+    # Skewed day distribution mimicking val_calib (Thursday dominant, Tuesday tiny)
+    days = np.empty(n_tot, dtype=object)
+    days[:] = "thursday"
+    days[:120] = "friday"
+    days[120:240] = "wednesday"
+    days[240:252] = "tuesday"
+    days[n_tcp : n_tcp + 80] = "wednesday"
+
+    # Distinct scales: TCP wide (scale=4.0), UDP narrow (scale=0.5), Other medium (scale=1.5)
+    s_full = np.empty((n_tot, 66), dtype=np.float32)
+    s_full[:n_tcp] = rng.exponential(scale=4.0, size=(n_tcp, 66)).astype(np.float32)
+    s_full[n_tcp : n_tcp + n_udp] = rng.exponential(scale=0.5, size=(n_udp, 66)).astype(np.float32)
+    s_full[n_tcp + n_udp :] = rng.exponential(scale=1.5, size=(n_other, 66)).astype(np.float32)
+
+    s_cross = np.empty((n_tot, 27), dtype=np.float32)
+    s_cross[:n_tcp] = rng.exponential(scale=3.0, size=(n_tcp, 27)).astype(np.float32)
+    s_cross[n_tcp : n_tcp + n_udp] = rng.exponential(scale=0.4, size=(n_udp, 27)).astype(np.float32)
+    s_cross[n_tcp + n_udp :] = rng.exponential(scale=1.2, size=(n_other, 27)).astype(np.float32)
+    return s_full, s_cross, protocol, days
+
+
+def test_conformal_c0_marginal_monotone_p_values_iid_coverage_and_intervals(
+    ip3_cfg: IP3Config,
+) -> None:
+    from sezgi.ip3.conformal import ConformalSuite, audit_conformal_coverage
+    from sezgi.ip3.interfaces import ConformalCalibratorProtocol, ConformalResult
+
+    rng = np.random.default_rng(123)
+    n_cal, n_eval = 1000, 1500
+    s_cal_full = rng.exponential(scale=1.0, size=(n_cal, 66)).astype(np.float32)
+    s_cal_cross = rng.exponential(scale=1.0, size=(n_cal, 27)).astype(np.float32)
+    proto_cal = np.full(n_cal, 6, dtype=np.int64)
+    day_cal = np.full(n_cal, "thursday", dtype=object)
+
+    suite = ConformalSuite(ip3_cfg)
+    assert isinstance(suite, ConformalCalibratorProtocol)
+    suite.fit(
+        s_full_cal=s_cal_full,
+        s_cross_cal=s_cal_cross,
+        protocol_cal=proto_cal,
+        day_cal=day_cal,
+        splits=np.full(n_cal, "val_calib", dtype=object),
+    )
+
+    # Monotonicity and boundary checks on feature 0
+    s_probe = np.zeros((4, 66), dtype=np.float32)
+    s_probe[:, 0] = np.array([0.0, 0.5, 5.0, np.inf], dtype=np.float32)
+    s_probe[2, 1] = np.nan
+    s_cross_probe = np.zeros((4, 27), dtype=np.float32)
+    s_cross_probe[3, 0] = np.inf
+    res_probe = suite.score(s_probe, s_cross_probe, np.full(4, 6, dtype=np.int64), method="C0")
+    assert isinstance(res_probe, ConformalResult)
+    assert res_probe.method_meta.method_id == "C0"
+    assert res_probe.method_meta.theoretical_status == "theoretical_marginal_reference"
+    assert res_probe.method_meta.is_theoretically_guaranteed is True
+    assert res_probe.p_values_full[0, 0] >= res_probe.p_values_full[1, 0] >= res_probe.p_values_full[2, 0]
+    assert res_probe.p_values_full[3, 0] == pytest.approx(1.0 / (n_cal + 1), rel=1e-5)
+    assert res_probe.p_values_full[2, 1] == pytest.approx(1.0 / (n_cal + 1), rel=1e-5)
+    assert res_probe.p_values_cross[3, 0] == pytest.approx(1.0 / (n_cal + 1), rel=1e-5)
+
+    # Valid finite-sample coverage on i.i.d. draw + original-unit interval inversion
+    s_eval_full = rng.exponential(scale=1.0, size=(n_eval, 66)).astype(np.float32)
+    s_eval_cross = rng.exponential(scale=1.0, size=(n_eval, 27)).astype(np.float32)
+    g_hat_z = np.zeros((n_eval, 66), dtype=np.float32)
+    sigma_hat_z = np.ones((n_eval, 66), dtype=np.float32)
+    tf_map = {col: SignedLogTransformer(scale_lambda=10.0) for col in ip3_cfg.verifiable_66}
+    res_eval = suite.score(
+        s_eval_full,
+        s_eval_cross,
+        np.full(n_eval, 6, dtype=np.int64),
+        method="C0",
+        g_hat_full_transformed=g_hat_z,
+        sigma_hat_full_transformed=sigma_hat_z,
+        transformers=tf_map,
+    )
+    assert res_eval.conformal_intervals_95.shape == (n_eval, 66, 2)
+    assert np.all(res_eval.conformal_intervals_95[:, :, 0] <= res_eval.conformal_intervals_95[:, :, 1])
+
+    cov_df = audit_conformal_coverage(
+        res_eval,
+        protocol=np.full(n_eval, 6, dtype=np.int64),
+        day=np.full(n_eval, "thursday", dtype=object),
+        alphas=(0.01, 0.05, 0.10),
+    )
+    marg_05 = cov_df[(cov_df["scope"] == "marginal") & (cov_df["alpha"] == 0.05)]["empirical_coverage"].iloc[0]
+    assert 0.92 <= marg_05 <= 0.98
+
+
+def test_conformal_c1_protocol_mondrian_enforces_n_min_group_and_logs_c0_fallback(
+    ip3_cfg: IP3Config,
+) -> None:
+    from sezgi.ip3.conformal import ConformalSuite
+
+    s_full, s_cross, protocol, days = _make_conformal_calibration_arrays(n_tcp=600, n_udp=600, n_other=120)
+    suite = ConformalSuite(ip3_cfg)
+    suite.fit(s_full, s_cross, protocol, days, splits=np.full(len(protocol), "val_calib", dtype=object))
+
+    audit = suite.calibration_audit_df()
+    c1_rows = audit[audit["method"] == "C1"]
+    assert not c1_rows.empty
+    # TCP (600 >= 500) and UDP (600 >= 500) must NOT fall back; Other (120 < 500) MUST fall back!
+    assert (c1_rows[c1_rows["protocol"] == 6]["fallback_to_global"] == False).all()
+    assert (c1_rows[c1_rows["protocol"] == 17]["fallback_to_global"] == False).all()
+    assert (c1_rows[c1_rows["protocol"] == 0]["fallback_to_global"] == True).all()
+    assert (c1_rows[c1_rows["protocol"] == 0]["fallback_reason"] == "n_group_below_min").all()
+
+    # On UDP (scale=0.5), C1 quantile must be much sharper (narrower) than C0 pooled quantile!
+    s_eval = np.full((3, 66), 2.5, dtype=np.float32)
+    s_cross_eval = np.full((3, 27), 2.0, dtype=np.float32)
+    # Row 0: TCP(6), Row 1: UDP(17), Row 2: unseen ICMP(1) -> must safely fallback to C0
+    p_eval = np.array([6, 17, 1], dtype=np.int64)
+    res_c0 = suite.score(s_eval, s_cross_eval, p_eval, method="C0")
+    res_c1 = suite.score(s_eval, s_cross_eval, p_eval, method="C1")
+    assert res_c1.method_meta.theoretical_status == "protocol_mondrian_reference"
+    assert res_c1.method_meta.is_theoretically_guaranteed is True
+    # Residual 2.5 is extreme for UDP (scale=0.5) -> C1 p-value much smaller than C0!
+    assert float(res_c1.p_values_full[1].mean()) < float(res_c0.p_values_full[1].mean()) * 0.25
+    # Unseen protocol (1) falls back cleanly to exact C0 p-values
+    assert np.allclose(res_c1.p_values_full[2], res_c0.p_values_full[2])
+
+
+def test_conformal_c2_exploratory_status_exact_ess_w_cap_sensitivity_and_fallback(
+    ip3_cfg: IP3Config,
+) -> None:
+    from sezgi.ip3.conformal import ConformalSuite, compute_effective_sample_size
+
+    # Direct ESS unit check
+    assert compute_effective_sample_size(np.ones(100)) == pytest.approx(100.0)
+    w_skew = np.array([1.0] * 99 + [100.0], dtype=np.float64)
+    expected_ess = (w_skew.sum() ** 2) / (w_skew**2).sum()
+    assert compute_effective_sample_size(w_skew) == pytest.approx(expected_ess)
+
+    s_full, s_cross, protocol, days = _make_conformal_calibration_arrays(n_tcp=600, n_udp=600, n_other=120)
+    suite = ConformalSuite(ip3_cfg)
+    suite.fit(s_full, s_cross, protocol, days, splits=np.full(len(protocol), "val_calib", dtype=object))
+
+    res_c2 = suite.score(
+        np.ones((3, 66), dtype=np.float32),
+        np.ones((3, 27), dtype=np.float32),
+        np.array([6, 17, 0], dtype=np.int64),
+        method="C2",
+        w_cap=10.0,
+    )
+    assert res_c2.method_meta.method_id == "C2"
+    assert res_c2.method_meta.theoretical_status == "exploratory_heuristic"
+    assert res_c2.method_meta.is_theoretically_guaranteed is False
+    assert res_c2.method_meta.w_cap == 10.0
+
+    audit = suite.calibration_audit_df()
+    c2_rows = audit[(audit["method"] == "C2") & (audit["feature"] == ip3_cfg.verifiable_66[0])]
+    # All 5 w_cap values (2, 5, 10, 20, inf) audited with weight quantiles & ESS
+    assert len(c2_rows["w_cap"].unique()) == 5
+    for col in ("n_raw", "ess", "ess_ratio", "w_min", "w_median", "w_p95", "w_max", "fallback_to_global"):
+        assert col in c2_rows.columns
+
+    # On TCP (where tuesday has tiny count=12), w_cap=10 must preserve higher ESS than w_cap=inf!
+    ess_cap10 = float(c2_rows[(c2_rows["protocol"] == 6) & (c2_rows["w_cap"] == 10.0)]["ess"].iloc[0])
+    ess_inf = float(c2_rows[(c2_rows["protocol"] == 6) & (np.isinf(c2_rows["w_cap"]))]["ess"].iloc[0])
+    assert ess_cap10 > ess_inf
+
+    # Other (n=120 -> ESS <= 120 < 300) MUST trigger logged ESS fallback
+    other_c2 = c2_rows[(c2_rows["protocol"] == 0) & (c2_rows["w_cap"] == 10.0)]
+    assert bool(other_c2["fallback_to_global"].iloc[0]) is True
+    assert "ess" in str(other_c2["fallback_reason"].iloc[0]).lower()
+
+
+def test_conformal_split_guards_karar1_masking_val_select_protocol_and_roundtrip(
+    ip3_cfg: IP3Config, tmp_path: Path
+) -> None:
+    from sezgi.ip3.conformal import ConformalSuite, select_conformal_method_on_val_select
+
+    s_full, s_cross, protocol, days = _make_conformal_calibration_arrays(n_tcp=600, n_udp=600, n_other=120)
+    n_tot = len(protocol)
+    pair_ids = np.array([f"thursday:p_{i}" for i in range(n_tot)], dtype=object)
+
+    # Hard guard: fit must reject test, train, or val_select
+    suite = ConformalSuite(ip3_cfg)
+    for bad_split in ("test", "train", "val_select"):
+        with pytest.raises(ValueError, match="val_calib"):
+            suite.fit(s_full, s_cross, protocol, days, splits=np.full(n_tot, bad_split, dtype=object))
+
+    # Karar 1 masking: mark first 10 rows of feature 0 as natural_b_error / needs_review and inject inf
+    s_full_masked = s_full.copy()
+    s_full_masked[0, 0] = np.inf
+    masks = FeatureReliabilityMasks(
+        non_verifiable_features=frozenset(ip3_cfg.non_verifiable_10),
+        verified_pair_ids=frozenset(pair_ids[:10].tolist()),
+        cell_status={
+            (str(pair_ids[1]), ip3_cfg.verifiable_66[0]): "natural_b_error",
+            (str(pair_ids[2]), ip3_cfg.verifiable_66[0]): "needs_review",
+        },
+    )
+    suite.fit(
+        s_full_masked,
+        s_cross,
+        protocol,
+        days,
+        pair_ids_cal=pair_ids,
+        reliability_masks=masks,
+        splits=np.full(n_tot, "val_calib", dtype=object),
+    )
+    audit_c0_f0 = suite.calibration_audit_df()
+    n_c0_f0 = int(
+        audit_c0_f0[(audit_c0_f0["method"] == "C0") & (audit_c0_f0["feature"] == ip3_cfg.verifiable_66[0])]["n_raw"].iloc[0]
+    )
+    # Row 0 (inf), Row 1 (b_error), Row 2 (needs_review) excluded -> n_tot - 3
+    assert n_c0_f0 == n_tot - 3
+
+    # val_select selection protocol must block 'test' and return comparable table across C0, C1, C2
+    s_vs, s_vs_cross, p_vs, d_vs = _make_conformal_calibration_arrays(n_tcp=200, n_udp=200, n_other=40, seed=99)
+    with pytest.raises(ValueError, match="val_select"):
+        select_conformal_method_on_val_select(
+            suite,
+            s_vs,
+            s_vs_cross,
+            p_vs,
+            d_vs,
+            splits=np.full(len(p_vs), "test", dtype=object),
+        )
+
+    sel1 = select_conformal_method_on_val_select(
+        suite,
+        s_vs,
+        s_vs_cross,
+        p_vs,
+        d_vs,
+        splits=np.full(len(p_vs), "val_select", dtype=object),
+    )
+    sel2 = select_conformal_method_on_val_select(
+        suite,
+        s_vs,
+        s_vs_cross,
+        p_vs,
+        d_vs,
+        splits=np.full(len(p_vs), "val_select", dtype=object),
+    )
+    assert sel1["selected_method"] == sel2["selected_method"]
+    assert sel1["selected_w_cap"] == sel2["selected_w_cap"]
+    comp_df = sel1["comparison_table"]
+    assert {"C0", "C1", "C2"} <= set(comp_df["method"])
+    assert {"marginal_cov_95", "worst_protocol_cov_95", "worst_day_cov_95", "median_width_95", "is_theoretically_guaranteed"} <= set(comp_df.columns)
+
+    # Save / load round-trip determinism
+    out_path = tmp_path / "conformal_suite.joblib"
+    suite.save(out_path)
+    loaded = ConformalSuite.load(out_path, ip3_cfg)
+    r_orig = suite.score(s_vs, s_vs_cross, p_vs, method="C1")
+    r_load = loaded.score(s_vs, s_vs_cross, p_vs, method="C1")
+    assert np.allclose(r_orig.p_values_full, r_load.p_values_full)
+    assert np.allclose(r_orig.p_values_cross, r_load.p_values_cross)
+    assert np.allclose(r_orig.conformal_intervals_95, r_load.conformal_intervals_95)
+
+
+def test_conformal_boundary_and_negative_cases(ip3_cfg: IP3Config, tmp_path: Path) -> None:
+    from dataclasses import replace
+
+    from sezgi.ip3.conformal import (
+        ConformalSuite,
+        audit_conformal_coverage,
+        compute_capped_day_weights,
+        compute_effective_sample_size,
+    )
+
+    # Empty / non-positive weights -> ESS == 0.0; invalid w_cap -> ValueError
+    assert compute_effective_sample_size(np.array([], dtype=np.float64)) == 0.0
+    assert compute_effective_sample_size(np.array([0.0, -1.0, np.nan])) == 0.0
+    for bad_cap in (0.0, -2.0, float("nan")):
+        with pytest.raises(ValueError, match="w_cap"):
+            compute_capped_day_weights(np.array(["thursday"], dtype=object), w_cap=bad_cap)
+
+    # Unfitted suite rejects score() and save(); empty calibration rejected
+    suite = ConformalSuite(ip3_cfg)
+    with pytest.raises(RuntimeError, match="fit"):
+        suite.score(np.zeros((2, 66), dtype=np.float32), np.zeros((2, 27), dtype=np.float32), np.array([6, 6]))
+    with pytest.raises(RuntimeError, match="unfitted"):
+        suite.save(tmp_path / "unfitted.joblib")
+    with pytest.raises(ValueError, match="at least 1"):
+        suite.fit(
+            np.zeros((0, 66), dtype=np.float32),
+            np.zeros((0, 27), dtype=np.float32),
+            np.zeros(0, dtype=np.int64),
+            np.zeros(0, dtype=object),
+        )
+
+    # Small global pool (n=100 < ess_min_group=300) triggers C2 global fallback to C0 AND handles constant-zero URG scores
+    rng = np.random.default_rng(7)
+    n_small = 100
+    s_small = rng.exponential(scale=1.0, size=(n_small, 66)).astype(np.float32)
+    idx_urg = ip3_cfg.verifiable_66.index("fwd_urg_flags")
+    s_small[:, idx_urg] = 0.0
+    s_small_cross = rng.exponential(scale=1.0, size=(n_small, 27)).astype(np.float32)
+    p_small = np.full(n_small, 6, dtype=np.int64)
+    d_small = np.array(["thursday"] * 90 + ["wednesday"] * 10, dtype=object)
+
+    suite.fit(s_small, s_small_cross, p_small, d_small, splits=np.full(n_small, "val_calib", dtype=object))
+    audit = suite.calibration_audit_df()
+    c2_small = audit[(audit["method"] == "C2") & (audit["w_cap"] == 10.0) & (audit["feature"] == ip3_cfg.verifiable_66[0])]
+    assert bool(c2_small["fallback_to_global"].iloc[0]) is True
+    assert c2_small["fallback_reason"].iloc[0] == "ess_group_below_min_fallback_c0"
+
+    # Constant-zero URG: clean s=0 -> p=1.0; anomalous s=1.0 -> p=1/(n+1)
+    q_urg = np.zeros((2, 66), dtype=np.float32)
+    q_urg[1, idx_urg] = 1.0
+    res_urg = suite.score(q_urg, np.zeros((2, 27), dtype=np.float32), np.array([6, 6]), method="C0")
+    assert res_urg.p_values_full[0, idx_urg] == pytest.approx(1.0)
+    assert res_urg.p_values_full[1, idx_urg] == pytest.approx(1.0 / (n_small + 1), rel=1e-5)
+
+    # Invalid method, unfitted w_cap, partial g_hat/sigma_hat, mismatched shape
+    with pytest.raises(ValueError, match="Unknown conformal method"):
+        suite.score(q_urg, np.zeros((2, 27), dtype=np.float32), np.array([6, 6]), method="C9")
+    with pytest.raises(ValueError, match="c2_w_cap_grid"):
+        suite.score(q_urg, np.zeros((2, 27), dtype=np.float32), np.array([6, 6]), method="C2", w_cap=7.5)
+    with pytest.raises(ValueError, match="both be provided"):
+        suite.score(
+            q_urg,
+            np.zeros((2, 27), dtype=np.float32),
+            np.array([6, 6]),
+            method="C0",
+            g_hat_full_transformed=np.zeros((2, 66), dtype=np.float32),
+        )
+    with pytest.raises(ValueError, match="s_full shape"):
+        suite.score(np.zeros((2, 10), dtype=np.float32), np.zeros((2, 27), dtype=np.float32), np.array([6, 6]))
+
+    # Coverage audit supports attack_family & day_protocol scopes
+    cov_full = audit_conformal_coverage(
+        res_urg,
+        protocol=np.array([6, 6], dtype=np.int64),
+        day=np.array(["thursday", "friday"], dtype=object),
+        attack_family=np.array(["Benign", "DoS"], dtype=object),
+        alphas=(0.05,),
+    )
+    assert {"marginal", "protocol", "day", "day_protocol", "attack_family"} == set(cov_full["scope"])
+
+    # Tampered config_hash rejected on load()
+    saved_path = tmp_path / "hash_check.joblib"
+    suite.save(saved_path)
+    tampered_cfg = replace(ip3_cfg, config_hash="0" * 64)
+    with pytest.raises(ValueError, match="Config hash mismatch"):
+        ConformalSuite.load(saved_path, tampered_cfg)
+
+
+
