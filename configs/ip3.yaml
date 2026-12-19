@@ -1,0 +1,161 @@
+# SEZGI IP3 Configuration — Feature Reliability Layer, Conformal Calibration & Error Propagation
+# Binding reference: 2209A_SON_YUKLENECEK.pdf & docs/design/ip3_design.md (Rev. 1.3)
+# Pinned Decisions: D-IP3-1..D-IP3-6 (Approved 2026-12-19)
+version: "1.0.0"
+
+provenance:
+  design_revision: "1.3"
+  extractor_a_version: "ahlashkari/CICFlowMeter@9d91f721cc3ef588f0d82ec0f19970660904812b"
+  extractor_b_version: "GintsEngelen/CICFlowMeter@bdd9644d446a962dde63e44fc960d5523cf5a8f3"
+  dataset_version: "cicids2017_weekly_b_centric_v1.0"
+  val_partition_policy: "K2_immutable_ip2_val_partition"
+
+seeds:
+  - 42
+  - 123
+  - 2026
+  - 3407
+  - 7777
+
+# D-IP3-1 & D-IP3-2: Exact feature-set partitions pinned a priori
+features:
+  protocol_column: "protocol"
+  constant_zero_urg_features:
+    - "fwd_urg_flags"
+    - "bwd_urg_flags"
+    - "urg_flag_cnt"
+  clique_t_groups:
+    - "duration_iat"
+    - "rates"
+    - "active_idle"
+  clique_t_features:
+    # duration_iat (15)
+    - "flow_duration"
+    - "flow_iat_mean"
+    - "flow_iat_std"
+    - "flow_iat_max"
+    - "flow_iat_min"
+    - "fwd_iat_tot"
+    - "fwd_iat_mean"
+    - "fwd_iat_std"
+    - "fwd_iat_max"
+    - "fwd_iat_min"
+    - "bwd_iat_tot"
+    - "bwd_iat_mean"
+    - "bwd_iat_std"
+    - "bwd_iat_max"
+    - "bwd_iat_min"
+    # rates (4)
+    - "flow_byts_s"
+    - "flow_pkts_s"
+    - "fwd_pkts_s"
+    - "bwd_pkts_s"
+    # active_idle (8)
+    - "active_mean"
+    - "active_std"
+    - "active_max"
+    - "active_min"
+    - "idle_mean"
+    - "idle_std"
+    - "idle_max"
+    - "idle_min"
+
+# D-IP3-5: 48 deterministic consistency rules & R33 down_up_ratio policy
+rules:
+  expected_rule_count: 48
+  r33_real_default: true
+  r33_synthetic_primary: false
+  r33_synthetic_sensitivity: true
+  clean_train_max_non_e6_fpr: 0.001
+
+# Conditional OOF GBDT training settings (train split only; Karar 1 masked)
+conditional:
+  oof_folds: 3
+  group_col: "weekly_group_id"
+  max_train_rows: 250000
+  mean_n_estimators: 200
+  mean_max_depth: 6
+  mean_learning_rate: 0.08
+  scale_n_estimators: 150
+  scale_max_depth: 5
+  scale_learning_rate: 0.08
+  min_sigma_iqr_fraction: 0.05
+  min_sigma_floor: 1.0e-4
+
+# D-IP3-3: Conformal calibration (C0 reference, C1 Mondrian, exploratory C2 heuristic)
+conformal:
+  reference_method: "C0"
+  methods:
+    - "C0"
+    - "C1"
+    - "C2"
+  c1_n_min_group: 500
+  c2_default_w_cap: 10.0
+  c2_w_cap_grid:
+    - 2.0
+    - 5.0
+    - 10.0
+    - 20.0
+    - ".inf"
+  c2_ess_min_group: 300.0
+  c2_theoretical_status: "exploratory_heuristic"
+  c2_is_theoretically_guaranteed: false
+  alphas:
+    - 0.01
+    - 0.05
+    - 0.10
+
+# DAG root-cause attribution defaults (tuned strictly on val_select)
+root_cause:
+  alpha_rc: 0.05
+  tau_rc: 0.20
+  beta: 0.50
+  gamma: 0.20
+  k_max: 5
+
+# Combiner settings (trained strictly on train synthetic injections; NO Isotonic)
+combiner:
+  c_grid:
+    - 0.01
+    - 0.1
+    - 1.0
+    - 10.0
+  forbid_isotonic: true
+  allowed_post_calibrators:
+    - "identity"
+    - "platt"
+    - "temperature"
+
+# D-IP3-4: Strict separation of binding synthetic H2 targets vs real-data validation
+h2_criteria:
+  synthetic_auroc_target: 0.90
+  synthetic_hit_rate_at_3_target: 0.80
+  t1_real_unbiased_feasibility_auroc: 0.80
+  forbid_merging_synthetic_and_real: true
+  primary_real_sample_kind: "unbiased"
+  exploratory_real_sample_kind: "error_enriched"
+
+# D-IP3-6 & multi-scenario session-clustered bootstrap
+evaluation:
+  t1_forbid_test_access: true
+  t1_pilot_seed: 42
+  t1_pilot_rates:
+    - 0.05
+    - 0.20
+  bootstrap_cluster_col: "weekly_group_id"
+  bootstrap_t1_resamples: 2000
+  bootstrap_t2_resamples: 10000
+  bootstrap_keep_scenarios_same_cluster: true
+
+# Read-only frozen IP1/IP2 inputs + IP3 outputs
+paths:
+  feature_contract: "contracts/feature_contract.yaml"
+  consistency_rules_contract: "contracts/consistency_rules.yaml"
+  weekly_dataset: "data/processed/weekly/weekly_b_centric_dataset.parquet"
+  verified_clean_reference: "data/processed/weekly/weekly_verified_clean_reference.parquet"
+  verified_errors: "data/processed/weekly/weekly_verified_errors.parquet"
+  matched_a_glob: "data/processed/*/matched_a_features.parquet"
+  split_manifest: "data/splits/weekly_split_manifest.csv.gz"
+  val_partition: "data/splits/ip2_val_partition.parquet"
+  models_dir: "models/ip3"
+  reports_dir: "reports/ip3"
