@@ -133,7 +133,21 @@ def _flatten_valid_cells(evidence: np.ndarray, y_cells: np.ndarray) -> tuple[np.
 
 
 class ReliabilityCombiner:
-    """Logistic Regression combiner implementing 2209-A Eqs. 4 & 8 with strict train-only fit and no Isotonic."""
+    """Logistic Regression combiner implementing 2209-A Eqs. 4 & 8 with strict train-only fit and no Isotonic.
+
+    Theoretical coverage boundary:
+    - Combined reliability scores r_j(x_i) and U(x_i) are learned heuristic estimates and carry NO
+      finite-sample conformal coverage guarantee (`has_theoretical_coverage_guarantee = False`).
+    - C0/C1 finite-sample coverage guarantees apply solely to the unmodified conformal layer outputs
+      (`p_values_full`, `conformal_intervals_95`) under exchangeability.
+    - When `calibrate_post_hoc` uses `val_calib` for Platt/Temperature accept-reject after
+      `ConformalSuite` was fit on `val_calib`, `ConformalSuite` remains immutable, but clean-row
+      conformal evidence on `val_calib` is in-sample relative to `ConformalSuite`; therefore final
+      unbiased calibration quality (Brier/ECE) is independently verified once on sealed `test` in T2.
+    """
+
+    has_theoretical_coverage_guarantee: bool = False
+    coverage_guarantee_scope: str = "none_learned_reliability_score_only"
 
     def __init__(
         self,
@@ -214,7 +228,7 @@ class ReliabilityCombiner:
 
             best_model: LogisticRegression | None = None
             best_c = float(self.cfg.combiner_c_grid[0])
-            best_key = (-1.0, float("inf"))
+            best_key = (-2.0, float("-inf"))
 
             for c_val in self.cfg.combiner_c_grid:
                 lr = LogisticRegression(
@@ -320,6 +334,8 @@ class ReliabilityCombiner:
 
         x_vs, y_vs = _flatten_valid_cells(evidence_val_select, y_val_select)
         x_vc, y_vc = _flatten_valid_cells(evidence_val_calib, y_val_calib)
+        if x_vs.shape[0] == 0 or x_vc.shape[0] == 0:
+            raise ValueError("calibrate_post_hoc requires non-empty valid cells on both val_select and val_calib.")
         raw_vs = self._raw_error_proba_2d(x_vs)
         raw_vc = self._raw_error_proba_2d(x_vc)
         logits_vs = _safe_logit(raw_vs)
@@ -368,6 +384,8 @@ class ReliabilityCombiner:
                     "delta_brier_vs_identity": brier - id_brier,
                     "delta_logloss_vs_identity": ll - id_ll,
                     "passes_transfer_check": bool(passes_transfer),
+                    "val_calib_shared_with_conformal_pool": True,
+                    "has_theoretical_coverage_guarantee": False,
                 }
             )
 
@@ -396,6 +414,8 @@ class ReliabilityCombiner:
         """Predict cell-level error probability P(error | z_ij) preserving input leading shape."""
         ev = np.asarray(evidence, dtype=np.float64)
         orig_shape = ev.shape[:-1]
+        if ev.size == 0:
+            return np.zeros(orig_shape, dtype=np.float32)
         x2d = ev.reshape(-1, ev.shape[-1])
         raw_p = self._raw_error_proba_2d(x2d)
         cal_p = self._apply_post_cal(raw_p, self.post_calibrator_method, self._post_calibrator_params)
@@ -410,6 +430,11 @@ class ReliabilityCombiner:
         """Compute Eq. 4 reliability matrix r_j in [0, 1] (with R10 URG override) & Eq. 8 U(x) = max_j(1 - r_j)."""
         if evidence.ndim != 3 or evidence.shape[1] != len(self.cfg.verifiable_66):
             raise ValueError(f"evidence must have shape (N, 66, 10), got {evidence.shape}")
+        if evidence.shape[0] == 0:
+            return (
+                np.zeros((0, len(self.cfg.verifiable_66)), dtype=np.float32),
+                np.zeros(0, dtype=np.float32),
+            )
 
         p_err = self.predict_error_proba(evidence)
         r_mat = np.clip(1.0 - p_err, 0.0, 1.0).astype(np.float32)
