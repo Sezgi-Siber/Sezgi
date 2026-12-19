@@ -1,5 +1,15 @@
 """SEZGI IP3 — Feature Reliability Layer, Conformal Calibration & Error Propagation."""
 
+from sezgi.ip3.baselines import (
+    FeatureZScoreBaseline,
+    IsolationForestBaseline,
+    MahalanobisBaseline,
+)
+from sezgi.ip3.combiner import (
+    EVIDENCE_FEATURE_NAMES,
+    ReliabilityCombiner,
+    build_evidence_matrix,
+)
 from sezgi.ip3.conditional import (
     ConditionalRegressorSuite,
     DegenerateConstantEstimator,
@@ -57,6 +67,12 @@ __all__ = [
     "load_ip3_config",
     "get_full_gbdt_predictors_for",
     "get_cross_gbdt_predictors_for",
+    "FeatureZScoreBaseline",
+    "IsolationForestBaseline",
+    "MahalanobisBaseline",
+    "EVIDENCE_FEATURE_NAMES",
+    "ReliabilityCombiner",
+    "build_evidence_matrix",
     "ConditionalRegressorSuite",
     "DegenerateConstantEstimator",
     "SignedLogTransformer",
