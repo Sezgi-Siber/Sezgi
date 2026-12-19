@@ -439,3 +439,132 @@ def test_combiner_karar1_negative_label_masking_and_unfitted_guards(
     assert tuple(weights.keys()) == EVIDENCE_FEATURE_NAMES
     assert all(np.isfinite(v) for v in weights.values())
 
+
+def test_leakage_empty_nan_inf_single_class_insufficient_sample_and_fair_comparison(
+    ip3_cfg: IP3Config,
+) -> None:
+    from sezgi.ip3.baselines import (
+        FeatureZScoreBaseline,
+        IsolationForestBaseline,
+        MahalanobisBaseline,
+    )
+    from sezgi.ip3.combiner import ReliabilityCombiner, build_evidence_matrix
+
+    # 1. Mixed-split leakage (train + val_select / val_calib / test) MUST fail across all baselines & combiner
+    df_tr = _make_clean_verifiable_df(ip3_cfg, n_rows=40, seed=7)
+    for leak_split in ("val_select", "val_calib", "test"):
+        mixed = np.array(["train"] * 39 + [leak_split], dtype=object)
+        for det in (
+            FeatureZScoreBaseline(ip3_cfg),
+            IsolationForestBaseline(ip3_cfg, n_estimators=20, seed=42),
+            MahalanobisBaseline(ip3_cfg),
+        ):
+            with pytest.raises(ValueError, match="train"):
+                det.fit(df_tr, splits=mixed)
+
+        comb_leak = ReliabilityCombiner(ip3_cfg, seed=42)
+        with pytest.raises(ValueError, match="train"):
+            comb_leak.fit(np.zeros((40, 66, 10), dtype=np.float32), np.zeros((40, 66), dtype=np.int8), splits=mixed)
+
+    # 2. Forbidden metadata / label column at baseline inference MUST fail closed
+    z_det = FeatureZScoreBaseline(ip3_cfg).fit(df_tr, splits=np.full(40, "train", dtype=object))
+    if_det = IsolationForestBaseline(ip3_cfg, n_estimators=20, seed=42).fit(df_tr, splits=np.full(40, "train", dtype=object))
+    mh_det = MahalanobisBaseline(ip3_cfg).fit(df_tr, splits=np.full(40, "train", dtype=object))
+    df_with_label = df_tr.iloc[:3].copy()
+    df_with_label["label_binary"] = 1
+    for det in (z_det, if_det, mh_det):
+        with pytest.raises(ValueError, match="Forbidden"):
+            det.score_flows(df_with_label)
+
+    # 3. Empty cells, empty DataFrames, insufficient sample size
+    empty_df = df_tr.iloc[:0].copy()
+    for det in (
+        FeatureZScoreBaseline(ip3_cfg),
+        IsolationForestBaseline(ip3_cfg, n_estimators=10),
+        MahalanobisBaseline(ip3_cfg),
+    ):
+        with pytest.raises(ValueError, match="at least"):
+            det.fit(empty_df, splits=np.zeros(0, dtype=object))
+    # Mahalanobis requires >= 2 rows for covariance
+    with pytest.raises(ValueError, match="at least 2"):
+        MahalanobisBaseline(ip3_cfg).fit(df_tr.iloc[:1], splits=np.array(["train"], dtype=object))
+    # Empty inference batch returns clean empty arrays without crashing
+    assert z_det.score_flows(empty_df).shape == (0,)
+    assert z_det.score_cells(empty_df).shape == (0, 66)
+    assert if_det.score_flows(empty_df).shape == (0,)
+    assert mh_det.score_flows(empty_df).shape == (0,)
+
+    # 4. All-NaN / +-Inf column during training + mixed NaN/+inf/-inf at inference
+    df_nan_col = df_tr.copy()
+    df_nan_col["flow_byts_s"] = np.nan
+    df_nan_col.loc[0, "flow_pkts_s"] = np.inf
+    df_nan_col.loc[1, "flow_pkts_s"] = -np.inf
+    df_eval_bad = df_tr.iloc[:3].copy()
+    df_eval_bad.loc[1, "flow_duration"] = np.inf
+    df_eval_bad.loc[2, "pkt_len_mean"] = -np.inf
+    df_eval_bad.loc[2, "flow_byts_s"] = np.nan
+    for det in (
+        FeatureZScoreBaseline(ip3_cfg),
+        IsolationForestBaseline(ip3_cfg, n_estimators=20, seed=42),
+        MahalanobisBaseline(ip3_cfg),
+    ):
+        det.fit(df_nan_col, splits=np.full(len(df_nan_col), "train", dtype=object))
+        sc = det.score_flows(df_eval_bad)
+        assert sc.shape == (3,) and np.all(np.isfinite(sc))
+        assert sc[1] > sc[0] and sc[2] > sc[0]
+
+    # 5. Single-class & all-masked (-1) combiner scenarios + explicit no-coverage-guarantee metadata
+    comb = ReliabilityCombiner(ip3_cfg, seed=42)
+    assert comb.has_theoretical_coverage_guarantee is False
+    assert comb.coverage_guarantee_scope == "none_learned_reliability_score_only"
+
+    ev_dummy = np.zeros((10, 66, 10), dtype=np.float32)
+    for bad_y in (
+        np.full((10, 66), -1, dtype=np.int8),  # all masked -> 0 valid cells
+        np.zeros((10, 66), dtype=np.int8),     # single class 0
+        np.ones((10, 66), dtype=np.int8),      # single class 1
+    ):
+        with pytest.raises(ValueError, match="clean \\(0\\) and erroneous \\(1\\)"):
+            comb.fit(ev_dummy, bad_y, splits=np.full(10, "train", dtype=object))
+
+    # Single-class val_select during C selection & post-calibration -> gracefully retains Identity without crash
+    rng = np.random.default_rng(55)
+    y_tr = (rng.random((30, 66)) < 0.10).astype(np.int8)
+    r_tr, c_tr, rc_tr, s_tr, x_tr = _make_mock_upstream_outputs(ip3_cfg, 30, y_tr.astype(bool), seed=55)
+    ev_tr = build_evidence_matrix(r_tr, c_tr, rc_tr, s_tr, x_tr, ip3_cfg)
+    y_single_vs = np.zeros((10, 66), dtype=np.int8)
+    r_vs, c_vs, rc_vs, s_vs, x_vs = _make_mock_upstream_outputs(ip3_cfg, 10, np.zeros((10, 66), dtype=bool), seed=56)
+    ev_vs = build_evidence_matrix(r_vs, c_vs, rc_vs, s_vs, x_vs, ip3_cfg)
+
+    comb.fit(
+        ev_tr,
+        y_tr,
+        splits=np.full(30, "train", dtype=object),
+        evidence_val_select=ev_vs,
+        y_val_select=y_single_vs,
+        splits_val_select=np.full(10, "val_select", dtype=object),
+    )
+    post_audit = comb.calibrate_post_hoc(
+        ev_vs,
+        y_single_vs,
+        ev_vs,
+        y_single_vs,
+        splits_val_select=np.full(10, "val_select", dtype=object),
+        splits_val_calib=np.full(10, "val_calib", dtype=object),
+    )
+    assert comb.post_calibrator_method == "identity"
+    assert comb.is_post_calibrated is False
+    assert (post_audit["val_calib_shared_with_conformal_pool"] == True).all()
+    assert (post_audit["has_theoretical_coverage_guarantee"] == False).all()
+
+    # Empty inference batch on fitted combiner
+    r_empty, u_empty = comb.predict_reliability(np.zeros((0, 66, 10), dtype=np.float32))
+    assert r_empty.shape == (0, 66) and u_empty.shape == (0,)
+
+    # 6. Fair comparison contract: identical sample & Karar 1 cell shapes across all 3 baselines and SEZGI combiner
+    r_comb, u_comb = comb.predict_reliability(ev_vs, x_verifiable=x_vs)
+    df_fair = _make_clean_verifiable_df(ip3_cfg, n_rows=10, seed=56)
+    assert u_comb.shape == z_det.score_flows(df_fair).shape == if_det.score_flows(df_fair).shape == mh_det.score_flows(df_fair).shape == (10,)
+    assert r_comb.shape == z_det.score_cells(df_fair).shape == (10, 66)
+
+
