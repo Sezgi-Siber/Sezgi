@@ -1,0 +1,11 @@
+{
+  "label_policy": "P1-CNS2022",
+  "feature_set": "without_ports",
+  "models_evaluated": 30,
+  "unique_scenarios": 960,
+  "total_inferences": 28800,
+  "total_injection_gen_seconds": 201.14938330000587,
+  "total_model_inference_seconds": 2329.3552492000545,
+  "wall_clock_seconds": 2717.2840553999995,
+  "output_csv": "reports\\ip2\\ip2_exp2d_injection_summary.csv"
+}

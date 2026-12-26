@@ -1,0 +1,232 @@
+{
+  "protocol": "dev_only_val_calib_session_disjoint_5fold_oof",
+  "test_set_accessed": false,
+  "seed": 42,
+  "feature_set": "without_ports",
+  "models": [
+    {
+      "label_policy": "P1-WTMC2021",
+      "task": "binary",
+      "model_name": "logistic_regression",
+      "seed": 42,
+      "hyperparameters": {
+        "C": 1.0
+      },
+      "val_select_raw_primary_f1": 0.9930927518549155,
+      "selected_calibration_method": "identity",
+      "is_calibrated": false,
+      "calibration_status": "uncalibrated_identity_raw_scores",
+      "decision_preserving_threshold": 0.5,
+      "uncalibratable_classes": [],
+      "eval_seconds": 2.609711500000003
+    },
+    {
+      "label_policy": "P1-WTMC2021",
+      "task": "binary",
+      "model_name": "random_forest",
+      "seed": 42,
+      "hyperparameters": {
+        "n_estimators": 150,
+        "max_depth": 24,
+        "min_samples_leaf": 2,
+        "max_samples": 0.4
+      },
+      "val_select_raw_primary_f1": 0.9999347168651221,
+      "selected_calibration_method": "isotonic",
+      "is_calibrated": true,
+      "calibration_status": "calibrated_isotonic",
+      "decision_preserving_threshold": 0.0005290694256657457,
+      "uncalibratable_classes": [],
+      "eval_seconds": 2.518746199999896
+    },
+    {
+      "label_policy": "P1-WTMC2021",
+      "task": "binary",
+      "model_name": "xgboost",
+      "seed": 42,
+      "hyperparameters": {
+        "n_estimators": 200,
+        "max_depth": 6,
+        "learning_rate": 0.1
+      },
+      "val_select_raw_primary_f1": 0.999941972027839,
+      "selected_calibration_method": "isotonic",
+      "is_calibrated": true,
+      "calibration_status": "calibrated_isotonic",
+      "decision_preserving_threshold": 0.00021376656690893543,
+      "uncalibratable_classes": [],
+      "eval_seconds": 4.2894982000000255
+    },
+    {
+      "label_policy": "P1-WTMC2021",
+      "task": "multiclass",
+      "model_name": "logistic_regression",
+      "seed": 42,
+      "hyperparameters": {
+        "C": 1.0
+      },
+      "val_select_raw_primary_f1": 0.6389058484613177,
+      "selected_calibration_method": "ovr_platt",
+      "is_calibrated": true,
+      "calibration_status": "calibrated_ovr_platt",
+      "decision_preserving_threshold": 0.5,
+      "uncalibratable_classes": [
+        "Heartbleed"
+      ],
+      "eval_seconds": 7.59242919999997
+    },
+    {
+      "label_policy": "P1-WTMC2021",
+      "task": "multiclass",
+      "model_name": "random_forest",
+      "seed": 42,
+      "hyperparameters": {
+        "n_estimators": 150,
+        "max_depth": 24,
+        "min_samples_leaf": 2,
+        "max_samples": 0.4
+      },
+      "val_select_raw_primary_f1": 0.9741150971622984,
+      "selected_calibration_method": "temperature_scaling",
+      "is_calibrated": true,
+      "calibration_status": "calibrated_temperature_scaling",
+      "decision_preserving_threshold": 0.5,
+      "uncalibratable_classes": [
+        "Heartbleed"
+      ],
+      "eval_seconds": 7.35006280000016
+    },
+    {
+      "label_policy": "P1-WTMC2021",
+      "task": "multiclass",
+      "model_name": "xgboost",
+      "seed": 42,
+      "hyperparameters": {
+        "n_estimators": 200,
+        "max_depth": 6,
+        "learning_rate": 0.1
+      },
+      "val_select_raw_primary_f1": 0.9957484319871851,
+      "selected_calibration_method": "ovr_platt",
+      "is_calibrated": true,
+      "calibration_status": "calibrated_ovr_platt",
+      "decision_preserving_threshold": 0.5,
+      "uncalibratable_classes": [
+        "Heartbleed"
+      ],
+      "eval_seconds": 6.505901399999857
+    },
+    {
+      "label_policy": "P1-CNS2022",
+      "task": "binary",
+      "model_name": "logistic_regression",
+      "seed": 42,
+      "hyperparameters": {
+        "C": 10.0
+      },
+      "val_select_raw_primary_f1": 0.9929316193454795,
+      "selected_calibration_method": "isotonic",
+      "is_calibrated": true,
+      "calibration_status": "calibrated_isotonic",
+      "decision_preserving_threshold": 0.3606999472809117,
+      "uncalibratable_classes": [],
+      "eval_seconds": 35.39661130000013
+    },
+    {
+      "label_policy": "P1-CNS2022",
+      "task": "binary",
+      "model_name": "random_forest",
+      "seed": 42,
+      "hyperparameters": {
+        "n_estimators": 150,
+        "max_depth": 24,
+        "min_samples_leaf": 2,
+        "max_samples": 0.4
+      },
+      "val_select_raw_primary_f1": 0.9999419246463541,
+      "selected_calibration_method": "isotonic",
+      "is_calibrated": true,
+      "calibration_status": "calibrated_isotonic",
+      "decision_preserving_threshold": 0.9966478744476611,
+      "uncalibratable_classes": [],
+      "eval_seconds": 100.39250420000008
+    },
+    {
+      "label_policy": "P1-CNS2022",
+      "task": "binary",
+      "model_name": "xgboost",
+      "seed": 42,
+      "hyperparameters": {
+        "n_estimators": 200,
+        "max_depth": 6,
+        "learning_rate": 0.1
+      },
+      "val_select_raw_primary_f1": 0.9999491844983435,
+      "selected_calibration_method": "isotonic",
+      "is_calibrated": true,
+      "calibration_status": "calibrated_isotonic",
+      "decision_preserving_threshold": 0.9974672857745884,
+      "uncalibratable_classes": [],
+      "eval_seconds": 51.41532120000011
+    },
+    {
+      "label_policy": "P1-CNS2022",
+      "task": "multiclass",
+      "model_name": "logistic_regression",
+      "seed": 42,
+      "hyperparameters": {
+        "C": 10.0
+      },
+      "val_select_raw_primary_f1": 0.6568980488624998,
+      "selected_calibration_method": "ovr_platt",
+      "is_calibrated": true,
+      "calibration_status": "calibrated_ovr_platt",
+      "decision_preserving_threshold": 0.5,
+      "uncalibratable_classes": [
+        "Heartbleed"
+      ],
+      "eval_seconds": 100.69059130000005
+    },
+    {
+      "label_policy": "P1-CNS2022",
+      "task": "multiclass",
+      "model_name": "random_forest",
+      "seed": 42,
+      "hyperparameters": {
+        "n_estimators": 100,
+        "max_depth": 18,
+        "min_samples_leaf": 5,
+        "max_samples": 0.4
+      },
+      "val_select_raw_primary_f1": 0.9740940695378331,
+      "selected_calibration_method": "ovr_platt",
+      "is_calibrated": true,
+      "calibration_status": "calibrated_ovr_platt",
+      "decision_preserving_threshold": 0.5,
+      "uncalibratable_classes": [
+        "Heartbleed"
+      ],
+      "eval_seconds": 107.82035079999991
+    },
+    {
+      "label_policy": "P1-CNS2022",
+      "task": "multiclass",
+      "model_name": "xgboost",
+      "seed": 42,
+      "hyperparameters": {
+        "n_estimators": 200,
+        "max_depth": 6,
+        "learning_rate": 0.1
+      },
+      "val_select_raw_primary_f1": 0.9991188488684333,
+      "selected_calibration_method": "ovr_platt",
+      "is_calibrated": true,
+      "calibration_status": "calibrated_ovr_platt",
+      "decision_preserving_threshold": 0.5,
+      "uncalibratable_classes": [
+        "Heartbleed"
+      ],
+      "eval_seconds": 233.38016300000004
+    }
+  ]
+}

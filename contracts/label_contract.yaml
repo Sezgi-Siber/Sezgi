@@ -1,0 +1,463 @@
+# Explicit Label Contract for IP2/IP3/IP4 (CIC-IDS2017 Weekly B-Centric Dataset)
+# Binding scientific reference: 2209A_SON_YUKLENECEK.pdf + Approved IP2 Methodological Revisions (2026-12-15)
+#
+# CRITICAL INVARIANTS:
+# 1. Zero silent defaults: any unrecognized or unmapped raw label MUST raise a ValueError (fail_on_unmapped: true).
+# 2. Original 25-class labels are NEVER overwritten or discarded; preserve:
+#    label_original, attack_family, is_attempted, label_binary, label_multiclass.
+# 3. Attack class labels are STRICTLY separated from feature error labels (is_injected_error, natural_b_error, etc.).
+# 4. Controlled error injection (E1, E3, E4, E5) NEVER modifies any attack class label column.
+
+version: "2.1.0"
+fail_on_unmapped: true
+active_policy_default: "P1-CNS2022"
+
+preserved_label_columns:
+  - label_original          # Active policy raw label string
+  - label_wtmc2021          # Immutable IP1 deterministic WTMC 2021 raw label
+  - label_cns2022           # Matched DistriNet CNS 2022 raw label (<NA> if unmatched/ambiguous)
+  - label_source            # Explicit provenance ("ip1_wtmc2021_deterministic" | "distrinet_cns2022_exact")
+  - label_disagreement      # Boolean flag: whether WTMC2021 P1 target differs from CNS2022 P1 target (<NA> if unmatched)
+  - label_match_status      # "matched_exact" | "matched_multi_consistent" | "ambiguous_conflict" | "unmatched_no_cns" | "wtmc2021_only"
+  - attack_family           # One of the 9 canonical attack families (always populated for retained rows)
+  - is_attempted            # Boolean flag distinguishing Attempted flows from effective attacks/Benign
+  - attack_context_original # Original campaign/scenario context (e.g. "Infiltration" for "Infiltration - Portscan")
+  - behavior_type           # Observable flow-level behavior class (e.g. "PortScan" for "Infiltration - Portscan")
+  - label_binary            # Derived under active policy ("Benign", "Attack", or excluded)
+  - label_multiclass        # Derived under active policy (9-class attack family string, or excluded)
+
+canonical_attack_families:
+  - Benign
+  - DoS
+  - DDoS
+  - PortScan
+  - BruteForce/Patator
+  - WebAttack
+  - Bot
+  - Infiltration
+  - Heartbleed
+
+zero_test_support_classes:
+  - family: Heartbleed
+    train_count: 11
+    val_count: 0
+    test_count: 0
+    policy: >
+      Accepted dataset limitation (Decision 2, 2026-12-14). Preserve weekly_split_manifest.csv.gz
+      without re-splitting or breaking session integrity. Explicitly flag Heartbleed as
+      zero_test_support=true in all multiclass reports and report BOTH:
+      (a) macro-F1 over test-supported classes (8 classes with test_support > 0) and
+      (b) macro-F1 over all 9 classes (with zero_division=0 explicitly annotated).
+
+policies:
+  P1:
+    name: "Attempted_to_Benign_WTMC2021_LegacyAlias"
+    status: "comparison_alias"
+    label_source_mode: "wtmc2021"
+    unmatched_cns_policy: "not_applicable"
+    rationale: >
+      Backward-compatible alias for P1-WTMC2021. Follows DistriNet WTMC 2021 (Engelen et al., 2021)
+      reference experiments where Attempted (unsuccessful/zero-payload) flows are relabeled as Benign.
+    attempted_binary_target: "Benign"
+    attempted_multiclass_target: "Benign"
+    exclude_attempted: false
+  P1-WTMC2021:
+    name: "Attempted_to_Benign_WTMC2021"
+    status: "comparison_protocol"
+    label_source_mode: "wtmc2021"
+    unmatched_cns_policy: "not_applicable"
+    rationale: >
+      Comparison protocol using immutable IP1 deterministic WTMC 2021 labels with Attempted -> Benign.
+      Preserved alongside P1-CNS2022 to quantify label-source sensitivity without altering IP1 artifacts.
+    attempted_binary_target: "Benign"
+    attempted_multiclass_target: "Benign"
+    exclude_attempted: false
+  P1-CNS2022:
+    name: "Attempted_to_Benign_CNS2022"
+    status: "primary"
+    label_source_mode: "cns2022"
+    unmatched_cns_policy: "exclude"
+    rationale: >
+      Primary candidate protocol (Revised Option B, D-IP2-1 rev. 2026-12-16) using published
+      DistriNet CNS 2022 reference labels matched at exact microsecond precision on
+      (day, flow_id, start_epoch_us) with Attempted -> Benign. Unmatched or ambiguous flows
+      receive NO silent default label and are explicitly excluded from P1-CNS2022 training/evaluation.
+    attempted_binary_target: "Benign"
+    attempted_multiclass_target: "Benign"
+    exclude_attempted: false
+  P2:
+    name: "Attempted_to_AttackFamily"
+    status: "optional_sensitivity_only"
+    label_source_mode: "wtmc2021"
+    unmatched_cns_policy: "not_applicable"
+    rationale: >
+      Maps Attempted flows to their parent attack family (and Attack in binary) for optional
+      sensitivity analysis. NOT trained in main IP2 runs unless explicitly requested.
+    attempted_binary_target: "Attack"
+    attempted_multiclass_target: "attack_family"
+    exclude_attempted: false
+  P3:
+    name: "Attempted_Excluded"
+    status: "optional_sensitivity_only"
+    label_source_mode: "wtmc2021"
+    unmatched_cns_policy: "not_applicable"
+    rationale: >
+      Excludes Attempted flows from training/evaluation for optional sensitivity analysis.
+      NOT trained in main IP2 runs unless explicitly requested.
+    attempted_binary_target: null
+    attempted_multiclass_target: null
+    exclude_attempted: true
+
+# Explicit exhaustive mapping for ALL 25 raw labels present in
+# data/processed/weekly/weekly_b_centric_dataset.parquet (and reports/ip1/weekly_class_distribution.csv).
+raw_label_mappings:
+  "Benign":
+    attack_family: "Benign"
+    is_attempted: false
+    binary_if_not_attempted: "Benign"
+  "Bot":
+    attack_family: "Bot"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "Bot - Attempted":
+    attack_family: "Bot"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+  "DDoS":
+    attack_family: "DDoS"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "DoS GoldenEye":
+    attack_family: "DoS"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "DoS GoldenEye - Attempted":
+    attack_family: "DoS"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+  "DoS Hulk":
+    attack_family: "DoS"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "DoS Hulk - Attempted":
+    attack_family: "DoS"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+  "DoS Slowhttptest":
+    attack_family: "DoS"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "DoS Slowhttptest - Attempted":
+    attack_family: "DoS"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+  "DoS slowloris":
+    attack_family: "DoS"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "DoS slowloris - Attempted":
+    attack_family: "DoS"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+  "FTP-Patator":
+    attack_family: "BruteForce/Patator"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "FTP-Patator - Attempted":
+    attack_family: "BruteForce/Patator"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+  "Heartbleed":
+    attack_family: "Heartbleed"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "Infiltration":
+    attack_family: "Infiltration"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "Infiltration - Attempted":
+    attack_family: "Infiltration"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+  "PortScan":
+    attack_family: "PortScan"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "SSH-Patator":
+    attack_family: "BruteForce/Patator"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "SSH-Patator - Attempted":
+    attack_family: "BruteForce/Patator"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+  "Web Attack - Brute Force":
+    attack_family: "WebAttack"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "Web Attack - Brute Force - Attempted":
+    attack_family: "WebAttack"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+  "Web Attack - Sql Injection":
+    attack_family: "WebAttack"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "Web Attack - XSS":
+    attack_family: "WebAttack"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+  "Web Attack - XSS - Attempted":
+    attack_family: "WebAttack"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+
+# Verified empirical documentation of DistriNet CNS 2022 'Attempted Category' codes
+# audited directly from data/raw/{monday..friday}/*.csv (2,099,976 rows total).
+cns2022_attempted_category_semantics:
+  source_dataset: "DistriNet Improved CIC-IDS2017 (CNS 2022 release)"
+  total_attempted_rows_in_cns2022_csv: 11880
+  total_attempted_rows_in_ip1_weekly_parquet: 9144
+  provenance_note: >
+    IP1 assigned labels deterministically via src/sezgi/ip1/label.py using WTMC 2021
+    attack-window + TCP zero-forward-payload rules (9,144 Attempted flows: 5,498 train,
+    1,825 val, 1,821 test). The external CNS 2022 CSV adds finer-grained post-hoc
+    Attempted Category codes (0..6, totaling 11,880 rows) including application-layer
+    failures (e.g. Category 1 Botnet C2 unreachable: 4,067 rows; Category 6 Slowhttptest
+    unsuccessful: 2,804 rows) and splits 'Infiltration - Portscan' (71,767 rows).
+    Advisor confirmation item D-IP2-1 documents keeping IP1 deterministic labels as primary
+    vs. importing CNS 2022 Attempted Category codes.
+  categories:
+    "-1":
+      semantic: "Not an Attempted flow (either BENIGN or confirmed effective attack)."
+      observed_cns2022_count: 2088096
+    "0":
+      semantic: "No forward payload / incomplete TCP handshake or connection rejected prior to attack payload."
+      observed_cns2022_count: 4803
+      observed_labels:
+        - "DoS GoldenEye - Attempted (80)"
+        - "DoS Hulk - Attempted (579)"
+        - "DoS Slowhttptest - Attempted (563)"
+        - "DoS Slowloris - Attempted (1,705)"
+        - "FTP-Patator - Attempted (10)"
+        - "Infiltration - Attempted (42)"
+        - "Web Attack - Brute Force - Attempted (1,214)"
+        - "Web Attack - SQL Injection - Attempted (1)"
+        - "Web Attack - XSS - Attempted (651)"
+    "1":
+      semantic: "Botnet C2 connection failure / ARES botnet server unreachable during capture."
+      observed_cns2022_count: 4067
+      observed_labels:
+        - "Botnet - Attempted (4,067)"
+    "2":
+      semantic: "Connection reset / server error / incomplete attack exchange."
+      observed_cns2022_count: 23
+      observed_labels:
+        - "DoS Slowloris - Attempted (3)"
+        - "FTP-Patator - Attempted (2)"
+        - "Infiltration - Attempted (3)"
+        - "Web Attack - Brute Force - Attempted (7)"
+        - "Web Attack - SQL Injection - Attempted (4)"
+        - "Web Attack - XSS - Attempted (4)"
+    "3":
+      semantic: "SSH-Patator authentication attempt without successful attack progression."
+      observed_cns2022_count: 27
+      observed_labels:
+        - "SSH-Patator - Attempted (27)"
+    "4":
+      semantic: "Application-layer / HTTP server rejection during DoS or Web Brute Force."
+      observed_cns2022_count: 75
+      observed_labels:
+        - "DoS Hulk - Attempted (2)"
+        - "DoS Slowhttptest - Attempted (1)"
+        - "DoS Slowloris - Attempted (1)"
+        - "Web Attack - Brute Force - Attempted (71)"
+    "5":
+      semantic: "DoS Slowloris incomplete header / timeout without sustaining target exhaustion."
+      observed_cns2022_count: 138
+      observed_labels:
+        - "DoS Slowloris - Attempted (138)"
+    "6":
+      semantic: "DoS Slowhttptest unsuccessful / rejected slow-HTTP attempt."
+      observed_cns2022_count: 2804
+      observed_labels:
+        - "DoS Slowhttptest - Attempted (2,804)"
+
+# Explicit exhaustive mapping for ALL 27 raw labels present in DistriNet CNS 2022 CSVs
+# (data/raw/{monday..friday}/*.csv, 2,099,976 rows total).
+# Zero silent defaults: any unrecognized CNS 2022 label MUST raise ValueError.
+cns2022_infiltration_portscan_rationale: >
+  In DistriNet CNS 2022 (Liu et al., 2022 / Engelen et al., 2021-2022), Thursday's internal
+  reconnaissance scan launched from the infiltrated host is labeled 'Infiltration - Portscan'
+  (71,767 flows in CNS 2022 CSV; 71,653 matched to IP1 weekly B-centric dataset).
+  Because flow-based NIDS features observe only network-flow behavior (SYN/RST probing,
+  short duration, low payload) and not host-level compromise history, 'Infiltration - Portscan'
+  is mapped to canonical attack_family='PortScan' (behavior_type='PortScan') while preserving
+  attack_context_original='Infiltration' as separate metadata. This prevents Thursday's
+  port-scanning flows from being mislabeled as Benign (which caused severe calibration collapse
+  on val_calib under WTMC2021) while maintaining full traceability to the Thursday Infiltration
+  campaign.
+
+cns2022_label_mappings:
+  "BENIGN":
+    attack_family: "Benign"
+    is_attempted: false
+    binary_if_not_attempted: "Benign"
+    attack_context_original: "Benign"
+    behavior_type: "Benign"
+  "Botnet":
+    attack_family: "Bot"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "Bot"
+    behavior_type: "Bot"
+  "Botnet - Attempted":
+    attack_family: "Bot"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "Bot"
+    behavior_type: "Bot"
+  "DDoS":
+    attack_family: "DDoS"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "DDoS"
+    behavior_type: "DDoS"
+  "DoS GoldenEye":
+    attack_family: "DoS"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "DoS"
+    behavior_type: "DoS"
+  "DoS GoldenEye - Attempted":
+    attack_family: "DoS"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "DoS"
+    behavior_type: "DoS"
+  "DoS Hulk":
+    attack_family: "DoS"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "DoS"
+    behavior_type: "DoS"
+  "DoS Hulk - Attempted":
+    attack_family: "DoS"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "DoS"
+    behavior_type: "DoS"
+  "DoS Slowhttptest":
+    attack_family: "DoS"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "DoS"
+    behavior_type: "DoS"
+  "DoS Slowhttptest - Attempted":
+    attack_family: "DoS"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "DoS"
+    behavior_type: "DoS"
+  "DoS Slowloris":
+    attack_family: "DoS"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "DoS"
+    behavior_type: "DoS"
+  "DoS Slowloris - Attempted":
+    attack_family: "DoS"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "DoS"
+    behavior_type: "DoS"
+  "FTP-Patator":
+    attack_family: "BruteForce/Patator"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "BruteForce/Patator"
+    behavior_type: "BruteForce/Patator"
+  "FTP-Patator - Attempted":
+    attack_family: "BruteForce/Patator"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "BruteForce/Patator"
+    behavior_type: "BruteForce/Patator"
+  "Heartbleed":
+    attack_family: "Heartbleed"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "Heartbleed"
+    behavior_type: "Heartbleed"
+  "Infiltration":
+    attack_family: "Infiltration"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "Infiltration"
+    behavior_type: "Infiltration"
+  "Infiltration - Attempted":
+    attack_family: "Infiltration"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "Infiltration"
+    behavior_type: "Infiltration"
+  "Infiltration - Portscan":
+    attack_family: "PortScan"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "Infiltration"
+    behavior_type: "PortScan"
+  "Portscan":
+    attack_family: "PortScan"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "PortScan"
+    behavior_type: "PortScan"
+  "SSH-Patator":
+    attack_family: "BruteForce/Patator"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "BruteForce/Patator"
+    behavior_type: "BruteForce/Patator"
+  "SSH-Patator - Attempted":
+    attack_family: "BruteForce/Patator"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "BruteForce/Patator"
+    behavior_type: "BruteForce/Patator"
+  "Web Attack - Brute Force":
+    attack_family: "WebAttack"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "WebAttack"
+    behavior_type: "WebAttack"
+  "Web Attack - Brute Force - Attempted":
+    attack_family: "WebAttack"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "WebAttack"
+    behavior_type: "WebAttack"
+  "Web Attack - SQL Injection":
+    attack_family: "WebAttack"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "WebAttack"
+    behavior_type: "WebAttack"
+  "Web Attack - SQL Injection - Attempted":
+    attack_family: "WebAttack"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "WebAttack"
+    behavior_type: "WebAttack"
+  "Web Attack - XSS":
+    attack_family: "WebAttack"
+    is_attempted: false
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "WebAttack"
+    behavior_type: "WebAttack"
+  "Web Attack - XSS - Attempted":
+    attack_family: "WebAttack"
+    is_attempted: true
+    binary_if_not_attempted: "Attack"
+    attack_context_original: "WebAttack"
+    behavior_type: "WebAttack"
