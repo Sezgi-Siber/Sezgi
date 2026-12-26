@@ -1,0 +1,958 @@
+# Sezgi IP3 Task 2 consistency catalog. No thresholds are fitted from data here.
+version: 1.0.0
+design_reference: docs/design/ip3_design.md §4.1; docs/handover/ip3_task2_integration_contract.md
+scoring:
+  saturation_status: engineering_default_unvalidated
+  saturation_note: Section 4.1 gives the formula but no numerical kappa. The fallback is one native unit or
+    tau, whichever is larger. This is an implementation choice; it has no fitted or empirical interpretation.
+  compound_rule: Take the maximum clause severity after applying the clause tolerance and reference. Domain
+    bounds and exact-zero exceptions are exact.
+  feature_attribution: Each listed feature receives weight 1/sqrt(m), with m the number of listed features.
+    Protocol is only an applicability input.
+  nonfinite: Saturate applicable clauses with nonfinite checked operands, except documented delegated checks.
+    Domain rules handle unavailable applicability inputs where specified.
+  r47_distance: Inside (0, 1) us, use distance to the closest endpoint; zero duration and 1 us are permitted.
+  provenance_note: Verification sources report design provenance, including previously reported train checks.
+    They are not measurements by this implementation.
+rules:
+- id: R01
+  expression: isfinite(flow_duration) and flow_duration >= 0
+  features:
+  - flow_duration
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E3
+  - E6
+  exceptions:
+  - Negative duration is intentionally flagged as natural E6 when independently identified.
+  verification_source: feature_contract.yaml + CICFlowMeter V4
+  saturation_scale: &unvalidated_scale
+    floor: 1.0
+    tolerance_multiplier: 1.0
+- id: R02
+  expression: isfinite(x) and x >= 1 and abs(x - round(x)) <= tau
+  features:
+  - tot_fwd_pkts
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0e-06
+    relative: 0.0
+  error_types:
+  - E1
+  - E3
+  - E5
+  exceptions: []
+  verification_source: feature_contract.yaml + CICFlowMeter V4
+  saturation_scale: *unvalidated_scale
+- id: R03
+  expression: isfinite(x) and x >= 0 and abs(x - round(x)) <= tau
+  features:
+  - tot_bwd_pkts
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0e-06
+    relative: 0.0
+  error_types:
+  - E1
+  - E3
+  - E5
+  exceptions:
+  - Zero is valid for a unidirectional flow.
+  verification_source: feature_contract.yaml + CICFlowMeter V4
+  saturation_scale: *unvalidated_scale
+- id: R04
+  expression: all(isfinite(x) and x >= 0 for x in features)
+  features:
+  - totlen_fwd_pkts
+  - totlen_bwd_pkts
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E3
+  - E5
+  exceptions:
+  - Zero-payload flows are valid.
+  verification_source: feature_contract.yaml + RFC 791/793
+  saturation_scale: *unvalidated_scale
+- id: R05
+  expression: all(isfinite(x) and x >= 0 for x in features)
+  features:
+  - fwd_pkt_len_max
+  - fwd_pkt_len_min
+  - fwd_pkt_len_mean
+  - fwd_pkt_len_std
+  - bwd_pkt_len_max
+  - bwd_pkt_len_min
+  - bwd_pkt_len_mean
+  - bwd_pkt_len_std
+  - pkt_len_min
+  - pkt_len_max
+  - pkt_len_mean
+  - pkt_len_std
+  - pkt_len_var
+  - pkt_size_avg
+  - fwd_seg_size_avg
+  - bwd_seg_size_avg
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E3
+  - E5
+  exceptions: []
+  verification_source: feature_contract.yaml + Uzunluk/varyans tanımı
+  saturation_scale: *unvalidated_scale
+- id: R06
+  expression: all(isfinite(x) and x >= 0 and abs(x - round(x)) <= tau for x in features)
+  features:
+  - fwd_psh_flags
+  - bwd_psh_flags
+  - fwd_urg_flags
+  - bwd_urg_flags
+  - fin_flag_cnt
+  - syn_flag_cnt
+  - rst_flag_cnt
+  - psh_flag_cnt
+  - ack_flag_cnt
+  - urg_flag_cnt
+  - cwe_flag_cnt
+  - ece_flag_cnt
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0e-06
+    relative: 0.0
+  error_types:
+  - E1
+  - E3
+  - E5
+  exceptions: []
+  verification_source: feature_contract.yaml + RFC 793
+  saturation_scale: *unvalidated_scale
+- id: R07
+  expression: all(isfinite(x) and x >= 0 for x in features)
+  features:
+  - flow_byts_s
+  - flow_pkts_s
+  - fwd_pkts_s
+  - bwd_pkts_s
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E3
+  - E6
+  exceptions:
+  - Nonfinite rates from zero duration are deliberately flagged.
+  verification_source: feature_contract.yaml (preserve_nonfinite_for_e3)
+  saturation_scale: *unvalidated_scale
+- id: R08
+  expression: all(isfinite(x) and x >= 0 for x in features)
+  features:
+  - flow_iat_mean
+  - flow_iat_std
+  - flow_iat_max
+  - flow_iat_min
+  - fwd_iat_tot
+  - fwd_iat_mean
+  - fwd_iat_std
+  - fwd_iat_max
+  - fwd_iat_min
+  - bwd_iat_tot
+  - bwd_iat_mean
+  - bwd_iat_std
+  - bwd_iat_max
+  - bwd_iat_min
+  - active_mean
+  - active_std
+  - active_max
+  - active_min
+  - idle_mean
+  - idle_std
+  - idle_max
+  - idle_min
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E3
+  - E6
+  exceptions:
+  - Negative flow_iat_min is intentionally flagged as natural E6 when independently identified.
+  verification_source: feature_contract.yaml + Engelen vd. (2021)
+  saturation_scale: *unvalidated_scale
+- id: R09
+  expression: all(isfinite(x) and x >= 0 and abs(x - round(x)) <= tau for x in features); bwd_header_len ==
+    0 if tot_bwd_pkts == 0
+  features:
+  - fwd_header_len
+  - bwd_header_len
+  - fwd_seg_size_min
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0e-06
+    relative: 0.0
+  error_types:
+  - E3
+  - E5
+  exceptions:
+  - With no backward packets, the backward header total is exactly zero.
+  verification_source: feature_contract.yaml + RFC 793/768
+  saturation_scale: *unvalidated_scale
+- id: R10
+  expression: all(isfinite(x) and x == 0 for x in features)
+  features:
+  - fwd_urg_flags
+  - bwd_urg_flags
+  - urg_flag_cnt
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E3
+  - E5
+  exceptions:
+  - D-IP3-1 holds for the pinned extractor; reassess on external datasets.
+  verification_source: D-IP3-1 + train-only tarama (0 / 1.260.508)
+  saturation_scale: *unvalidated_scale
+- id: R11
+  expression: min <= mean + tau and mean <= max + tau; tau uses max
+  features:
+  - fwd_pkt_len_min
+  - fwd_pkt_len_mean
+  - fwd_pkt_len_max
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0e-05
+    relative: 1.0e-05
+  error_types:
+  - E1
+  - E3
+  - E5
+  exceptions: []
+  verification_source: Sıra istatistiği aksiyomu + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R12
+  expression: min <= mean + tau and mean <= max + tau; tau uses max; min == mean == max == 0 if tot_bwd_pkts
+    == 0
+  features:
+  - bwd_pkt_len_min
+  - bwd_pkt_len_mean
+  - bwd_pkt_len_max
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0e-05
+    relative: 1.0e-05
+  error_types:
+  - E1
+  - E3
+  - E5
+  exceptions:
+  - Exact zero is required when tot_bwd_pkts == 0.
+  verification_source: Sıra istatistiği aksiyomu + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R13
+  expression: min <= mean + tau and mean <= max + tau; tau uses max
+  features:
+  - pkt_len_min
+  - pkt_len_mean
+  - pkt_len_max
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0e-05
+    relative: 1.0e-05
+  error_types:
+  - E1
+  - E3
+  - E5
+  - Gerçek A
+  exceptions: []
+  verification_source: Sıra istatistiği aksiyomu + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R14
+  expression: min <= mean + tau and mean <= max + tau; tau uses max; min == mean == max == 0 if tot_fwd_pkts
+    + tot_bwd_pkts == 1
+  features:
+  - flow_iat_min
+  - flow_iat_mean
+  - flow_iat_max
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0
+    relative: 1.0e-05
+  error_types:
+  - E3
+  - E4
+  - E5
+  exceptions:
+  - Exact zero is required when tot_fwd_pkts + tot_bwd_pkts == 1.
+  verification_source: Sıra istatistiği aksiyomu + feature_contract.yaml
+  saturation_scale: *unvalidated_scale
+- id: R15
+  expression: min <= mean + tau and mean <= max + tau; tau uses max; min == mean == max == 0 if tot_fwd_pkts
+    <= 1
+  features:
+  - fwd_iat_min
+  - fwd_iat_mean
+  - fwd_iat_max
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0
+    relative: 1.0e-05
+  error_types:
+  - E1
+  - E3
+  - E4
+  - E5
+  exceptions:
+  - Exact zero is required when tot_fwd_pkts <= 1.
+  verification_source: Sıra istatistiği aksiyomu + feature_contract.yaml
+  saturation_scale: *unvalidated_scale
+- id: R16
+  expression: min <= mean + tau and mean <= max + tau; tau uses max; min == mean == max == 0 if tot_bwd_pkts
+    <= 1
+  features:
+  - bwd_iat_min
+  - bwd_iat_mean
+  - bwd_iat_max
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0
+    relative: 1.0e-05
+  error_types:
+  - E1
+  - E3
+  - E4
+  - E5
+  exceptions:
+  - Exact zero is required when tot_bwd_pkts <= 1.
+  verification_source: Sıra istatistiği aksiyomu + feature_contract.yaml
+  saturation_scale: *unvalidated_scale
+- id: R17
+  expression: min <= mean + tau and mean <= max + tau; tau uses max
+  features:
+  - active_min
+  - active_mean
+  - active_max
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0
+    relative: 1.0e-05
+  error_types:
+  - E3
+  - E4
+  - E5
+  exceptions:
+  - An absent block is represented by three zeros; there is no separate block-presence input.
+  verification_source: Sıra istatistiği aksiyomu + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R18
+  expression: min <= mean + tau and mean <= max + tau; tau uses max
+  features:
+  - idle_min
+  - idle_mean
+  - idle_max
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0
+    relative: 1.0e-05
+  error_types:
+  - E3
+  - E4
+  - E5
+  - Gerçek A
+  exceptions:
+  - An absent block is represented by three zeros; there is no separate block-presence input.
+  verification_source: Sıra istatistiği aksiyomu + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R19
+  expression: abs(pkt_len_var - pkt_len_std**2) <= tau; tau uses pkt_len_var
+  features:
+  - pkt_len_var
+  - pkt_len_std
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0001
+    relative: 0.0001
+  error_types:
+  - E3
+  - E5
+  exceptions: []
+  verification_source: Varyans tanımı + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R20
+  expression: 'for each packet length triple: max - min <= tau implies std <= tau'
+  features:
+  - fwd_pkt_len_min
+  - fwd_pkt_len_max
+  - fwd_pkt_len_std
+  - bwd_pkt_len_min
+  - bwd_pkt_len_max
+  - bwd_pkt_len_std
+  - pkt_len_min
+  - pkt_len_max
+  - pkt_len_std
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0e-06
+    relative: 0.0
+  error_types:
+  - E1
+  - E5
+  exceptions: []
+  verification_source: Popoviciu eşitsizliği + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R21
+  expression: 'for each time triple: max - min <= tau implies std <= tau; flow_iat_std == 0 if tot_fwd_pkts
+    + tot_bwd_pkts <= 2'
+  features:
+  - flow_iat_min
+  - flow_iat_max
+  - flow_iat_std
+  - fwd_iat_min
+  - fwd_iat_max
+  - fwd_iat_std
+  - bwd_iat_min
+  - bwd_iat_max
+  - bwd_iat_std
+  - active_min
+  - active_max
+  - active_std
+  - idle_min
+  - idle_max
+  - idle_std
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0
+    relative: 0.0
+  error_types:
+  - E1
+  - E4
+  - E5
+  exceptions:
+  - Flow IAT standard deviation is zero with at most one inter-arrival interval.
+  verification_source: Popoviciu eşitsizliği + feature_contract.yaml
+  saturation_scale: *unvalidated_scale
+- id: R22
+  expression: 'if bwd > 0: min_all <= min(min_fwd, min_bwd) + tau and max_all + tau >= max(max_fwd, max_bwd);
+    if bwd == 0: all endpoints equal forward endpoints within tau'
+  features:
+  - pkt_len_min
+  - pkt_len_max
+  - fwd_pkt_len_min
+  - fwd_pkt_len_max
+  - bwd_pkt_len_min
+  - bwd_pkt_len_max
+  - tot_bwd_pkts
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0e-06
+    relative: 0.0
+  error_types:
+  - E1
+  - E5
+  exceptions:
+  - Ignore backward length operands on the unidirectional branch.
+  verification_source: Ekstremum birleşim aksiyomu + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R23
+  expression: 'if tot_fwd_pkts > 0: abs(fwd_pkt_len_mean - totlen_fwd_pkts/tot_fwd_pkts) <= tau'
+  features:
+  - fwd_pkt_len_mean
+  - totlen_fwd_pkts
+  - tot_fwd_pkts
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0001
+    relative: 0.0001
+  error_types:
+  - E1
+  - E5
+  exceptions:
+  - Nonpositive denominator is handled by R02.
+  verification_source: CICFlowMeter V4 + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R24
+  expression: 'if tot_bwd_pkts > 0: abs(bwd_pkt_len_mean - totlen_bwd_pkts/tot_bwd_pkts) <= tau; if tot_bwd_pkts
+    == 0: bwd_pkt_len_mean == 0'
+  features:
+  - bwd_pkt_len_mean
+  - totlen_bwd_pkts
+  - tot_bwd_pkts
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0001
+    relative: 0.0001
+  error_types:
+  - E1
+  - E5
+  exceptions:
+  - The zero-packet backward mean is exactly zero; R03 checks negative counts.
+  verification_source: CICFlowMeter V4 + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R25
+  expression: abs(fwd_seg_size_avg - fwd_pkt_len_mean) <= tau
+  features:
+  - fwd_seg_size_avg
+  - fwd_pkt_len_mean
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0001
+    relative: 0.0001
+  error_types:
+  - E1
+  - E5
+  exceptions: []
+  verification_source: CICFlowMeter V4 (getAvgFwdSegmentSize) + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R26
+  expression: abs(bwd_seg_size_avg - bwd_pkt_len_mean) <= tau
+  features:
+  - bwd_seg_size_avg
+  - bwd_pkt_len_mean
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0001
+    relative: 0.0001
+  error_types:
+  - E1
+  - E5
+  exceptions: []
+  verification_source: CICFlowMeter V4 (getAvgBwdSegmentSize) + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R27
+  expression: 'if tot_fwd_pkts + tot_bwd_pkts > 0: abs(pkt_len_mean - (totlen_fwd_pkts + totlen_bwd_pkts)/(tot_fwd_pkts
+    + tot_bwd_pkts)) <= tau'
+  features:
+  - pkt_len_mean
+  - totlen_fwd_pkts
+  - totlen_bwd_pkts
+  - tot_fwd_pkts
+  - tot_bwd_pkts
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0001
+    relative: 0.0001
+  error_types:
+  - E1
+  - E5
+  - Gerçek A
+  exceptions:
+  - Skip a nonpositive total packet count; R02/R03 check inputs.
+  verification_source: 'Engelen vd. (2021) PR #1 + train 0-FP'
+  saturation_scale: *unvalidated_scale
+- id: R28
+  expression: abs(pkt_size_avg - pkt_len_mean) <= tau
+  features:
+  - pkt_size_avg
+  - pkt_len_mean
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0001
+    relative: 0.0001
+  error_types:
+  - E1
+  - E5
+  - Gerçek A
+  exceptions: []
+  verification_source: Engelen vd. (2021) + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R29
+  expression: 'if flow_duration > 0: abs(flow_byts_s - (totlen_fwd_pkts + totlen_bwd_pkts)/seconds) <= tau;
+    seconds = flow_duration / 1e6'
+  features:
+  - flow_byts_s
+  - totlen_fwd_pkts
+  - totlen_bwd_pkts
+  - flow_duration
+  protocol_condition: all
+  tolerance:
+    absolute: 0.001
+    relative: 0.0001
+  error_types:
+  - E3
+  - E4 (raw/single)
+  - E5
+  exceptions:
+  - Duration must be finite and positive; R01/R07 handle invalid inputs where applicable.
+  verification_source: feature_contract.yaml + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R30
+  expression: 'if flow_duration > 0: abs(flow_pkts_s - (tot_fwd_pkts + tot_bwd_pkts)/seconds) <= tau; seconds
+    = flow_duration / 1e6'
+  features:
+  - flow_pkts_s
+  - tot_fwd_pkts
+  - tot_bwd_pkts
+  - flow_duration
+  protocol_condition: all
+  tolerance:
+    absolute: 0.001
+    relative: 0.0001
+  error_types:
+  - E1
+  - E3
+  - E4 (raw/single)
+  - E5
+  exceptions:
+  - Duration must be finite and positive; R01/R07 handle invalid inputs where applicable.
+  verification_source: feature_contract.yaml + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R31
+  expression: 'if flow_duration > 0: abs(fwd_pkts_s - tot_fwd_pkts/seconds) <= tau and abs(bwd_pkts_s - tot_bwd_pkts/seconds)
+    <= tau; seconds = flow_duration / 1e6'
+  features:
+  - fwd_pkts_s
+  - bwd_pkts_s
+  - tot_fwd_pkts
+  - tot_bwd_pkts
+  - flow_duration
+  protocol_condition: all
+  tolerance:
+    absolute: 0.001
+    relative: 0.0001
+  error_types:
+  - E1
+  - E3
+  - E4 (raw/single)
+  - E5
+  exceptions:
+  - Duration must be finite and positive; R01/R07 handle invalid inputs where applicable.
+  verification_source: feature_contract.yaml + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R32
+  expression: abs(flow_pkts_s - (fwd_pkts_s + bwd_pkts_s)) <= tau
+  features:
+  - flow_pkts_s
+  - fwd_pkts_s
+  - bwd_pkts_s
+  protocol_condition: all
+  tolerance:
+    absolute: 0.001
+    relative: 0.0001
+  error_types:
+  - E3
+  - E4 (raw)
+  - E5
+  exceptions:
+  - Skip nonfinite rates; R07 handles them.
+  verification_source: Doğrusallık özdeşliği + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R33
+  expression: 'if tot_fwd_pkts > 0: abs(down_up_ratio - tot_bwd_pkts/tot_fwd_pkts) <= tau'
+  features:
+  - down_up_ratio
+  - tot_bwd_pkts
+  - tot_fwd_pkts
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0001
+    relative: 0.0001
+  error_types:
+  - E1
+  - E5
+  - Gerçek A
+  exceptions:
+  - 'D-IP3-5: enabled for real Extractor A and synthetic sensitivity; disabled for primary synthetic evaluation.'
+  verification_source: 'Engelen vd. (2021) PR #2 + train 0 / 1.260.508'
+  saturation_scale: *unvalidated_scale
+- id: R34
+  expression: all(x <= flow_duration + tau for x in time operands)
+  features:
+  - fwd_iat_tot
+  - flow_duration
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0
+    relative: 0.0
+  error_types:
+  - E1
+  - E3
+  - E4 (raw)
+  - E5
+  exceptions:
+  - Skip duration upper bounds if duration is negative or nonfinite; R01 handles it.
+  verification_source: Alt-aralık aksiyomu + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R35
+  expression: all(x <= flow_duration + tau for x in time operands); bwd_iat_tot == 0 if tot_bwd_pkts <= 1
+  features:
+  - bwd_iat_tot
+  - flow_duration
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0
+    relative: 0.0
+  error_types:
+  - E1
+  - E3
+  - E4 (raw)
+  - E5
+  exceptions:
+  - Skip duration upper bounds if duration is negative or nonfinite; R01 handles it.
+  - The zero-interval branch is exact.
+  verification_source: Alt-aralık aksiyomu + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R36
+  expression: all(x <= flow_duration + tau for x in time operands)
+  features:
+  - flow_iat_max
+  - flow_duration
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0
+    relative: 0.0
+  error_types:
+  - E3
+  - E4 (raw)
+  - E5
+  exceptions:
+  - Skip duration upper bounds if duration is negative or nonfinite; R01 handles it.
+  verification_source: Maks fark $\le$ toplam süre + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R37
+  expression: all(x <= flow_duration + tau for x in time operands)
+  features:
+  - idle_max
+  - active_max
+  - flow_duration
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0
+    relative: 0.0
+  error_types:
+  - E3
+  - E4 (raw)
+  - E5
+  - Gerçek A
+  exceptions:
+  - Skip duration upper bounds if duration is negative or nonfinite; R01 handles it.
+  verification_source: 'Engelen vd. (2021) PR #3 + train 0-FP'
+  saturation_scale: *unvalidated_scale
+- id: R38
+  expression: 'if tot_fwd_pkts <= 1: all direction IAT values are exactly zero; if tot_fwd_pkts >= 2: abs(fwd_iat_mean
+    - fwd_iat_tot/(tot_fwd_pkts - 1)) <= tau'
+  features:
+  - tot_fwd_pkts
+  - fwd_iat_tot
+  - fwd_iat_mean
+  - fwd_iat_std
+  - fwd_iat_max
+  - fwd_iat_min
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0
+    relative: 0.0001
+  error_types:
+  - E1
+  - E4 (raw)
+  - E5
+  exceptions:
+  - R02/R03 enforce packet-count integrality; no ratio is computed below two packets.
+  verification_source: CICFlowMeter V4 + feature_contract.yaml
+  saturation_scale: *unvalidated_scale
+- id: R39
+  expression: 'if tot_bwd_pkts <= 1: all direction IAT values are exactly zero; if tot_bwd_pkts >= 2: abs(bwd_iat_mean
+    - bwd_iat_tot/(tot_bwd_pkts - 1)) <= tau'
+  features:
+  - tot_bwd_pkts
+  - bwd_iat_tot
+  - bwd_iat_mean
+  - bwd_iat_std
+  - bwd_iat_max
+  - bwd_iat_min
+  protocol_condition: all
+  tolerance:
+    absolute: 1.0
+    relative: 0.0001
+  error_types:
+  - E1
+  - E4 (raw)
+  - E5
+  exceptions:
+  - R02/R03 enforce packet-count integrality; no ratio is computed below two packets.
+  verification_source: CICFlowMeter V4 + feature_contract.yaml
+  saturation_scale: *unvalidated_scale
+- id: R40
+  expression: sum(abs(x) for x in features) == 0
+  features:
+  - fwd_psh_flags
+  - bwd_psh_flags
+  - fwd_urg_flags
+  - bwd_urg_flags
+  - fin_flag_cnt
+  - syn_flag_cnt
+  - rst_flag_cnt
+  - psh_flag_cnt
+  - ack_flag_cnt
+  - urg_flag_cnt
+  - cwe_flag_cnt
+  - ece_flag_cnt
+  protocol_condition: udp
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E3
+  - E5
+  exceptions: []
+  verification_source: RFC 768 + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R41
+  expression: init_fwd_win_byts == 0 and init_bwd_win_byts == 0
+  features:
+  - init_fwd_win_byts
+  - init_bwd_win_byts
+  protocol_condition: udp
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E3
+  - E5
+  exceptions: []
+  verification_source: RFC 768 + CICFlowMeter bdd9644 + train 0 / 24.803
+  saturation_scale: *unvalidated_scale
+- id: R42
+  expression: 0 <= init_fwd_win_byts <= 65535 and (0 <= init_bwd_win_byts <= 65535 or (tot_bwd_pkts == 0 and
+    init_bwd_win_byts == -1))
+  features:
+  - init_fwd_win_byts
+  - init_bwd_win_byts
+  - tot_bwd_pkts
+  protocol_condition: tcp
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E3 (low -1)
+  - E5
+  exceptions:
+  - The backward -1 sentinel is allowed only when there are no backward packets. Forward -1 is always an error
+    on TCP.
+  verification_source: RFC 793 (16-bit pencere) + feature_contract.yaml (absent backward sentinel) +
+    reports/ip1/known_extractor_issues.md (extractor window semantics) + train 0-FP per design
+  saturation_scale: *unvalidated_scale
+- id: R43
+  expression: fwd_header_len >= tot_fwd_pkts * fwd_seg_size_min
+  features:
+  - fwd_header_len
+  - tot_fwd_pkts
+  - fwd_seg_size_min
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E1
+  - E5
+  exceptions: []
+  verification_source: Minimum toplam eşitsizliği + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R44
+  expression: fwd_header_len >= 20 * tot_fwd_pkts and bwd_header_len >= 20 * tot_bwd_pkts
+  features:
+  - fwd_header_len
+  - bwd_header_len
+  - tot_fwd_pkts
+  - tot_bwd_pkts
+  protocol_condition: tcp
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E1
+  - E3
+  - E5
+  exceptions: []
+  verification_source: RFC 793 (min TCP başlığı 20 B) + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R45
+  expression: fwd_header_len == 8 * tot_fwd_pkts and bwd_header_len == 8 * tot_bwd_pkts
+  features:
+  - fwd_header_len
+  - bwd_header_len
+  - tot_fwd_pkts
+  - tot_bwd_pkts
+  protocol_condition: udp
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E1
+  - E3
+  - E5
+  exceptions: []
+  verification_source: RFC 768 (sabit UDP başlığı 8 B) + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R46
+  expression: 'for TCP: fwd_psh_flags + bwd_psh_flags <= psh_flag_cnt; for all protocols: max(active_flags)
+    <= tot_fwd_pkts + tot_bwd_pkts and fwd_act_data_pkts <= tot_fwd_pkts'
+  features:
+  - fwd_psh_flags
+  - bwd_psh_flags
+  - fin_flag_cnt
+  - syn_flag_cnt
+  - rst_flag_cnt
+  - psh_flag_cnt
+  - ack_flag_cnt
+  - cwe_flag_cnt
+  - ece_flag_cnt
+  - fwd_act_data_pkts
+  - tot_fwd_pkts
+  - tot_bwd_pkts
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E1
+  - E5
+  - Gerçek A
+  exceptions:
+  - The three pinned URG counters are checked separately by R10.
+  verification_source: RFC 793 + Engelen vd. (2021) + train 0-FP
+  saturation_scale: *unvalidated_scale
+- id: R47
+  expression: 'if tot_fwd_pkts + tot_bwd_pkts >= 2: not (0 < flow_duration < 1 us)'
+  features:
+  - flow_duration
+  - tot_fwd_pkts
+  - tot_bwd_pkts
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E4 (medium/high, physically_consistent)
+  exceptions:
+  - Zero duration is allowed for simultaneous capture. The capture resolution assumption is dataset-specific.
+  verification_source: PCAP tam-mikrosaniye çözünürlüğü + feature_contract.yaml
+  saturation_scale: *unvalidated_scale
+- id: R48
+  expression: flow_byts_s <= 12500000000 and max(pkt_len_max, fwd_pkt_len_max, bwd_pkt_len_max) <= 65535
+  features:
+  - flow_byts_s
+  - pkt_len_max
+  - fwd_pkt_len_max
+  - bwd_pkt_len_max
+  protocol_condition: all
+  tolerance:
+    absolute: 0.0
+    relative: 0.0
+  error_types:
+  - E4 (physically_consistent)
+  - E5 (high)
+  exceptions:
+  - Skip the byte-rate clause for nonfinite rates (R07); length clauses still apply.
+  - 100 Gbps and IPv4 length assumptions are dataset-specific.
+  verification_source: RFC 791 (16-bit IPv4 uzunluk) + fiziksel hat sınırı
+  saturation_scale: *unvalidated_scale
