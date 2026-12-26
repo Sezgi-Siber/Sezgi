@@ -25,7 +25,11 @@ from sezgi.ip3.interfaces import (
     RuleEvaluationResult,
     extract_schema_and_gbdt_matrices,
 )
-from sezgi.ip3.root_cause import RootCauseAttributor, combine_effective_p_values
+from sezgi.ip3.root_cause import (
+    RootCauseAttributor,
+    combine_effective_p_values,
+    rank_top3_reliability_consistent,
+)
 
 
 def _file_sha256(path: Path) -> str:
@@ -230,6 +234,9 @@ class ReliabilityPipeline:
             use_cross_group=self.combiner.use_cross_group,
         )
         r_mat, u_score = self.combiner.predict_reliability(ev, x_verifiable=schema_df)
+        top3_features, top3_groups = rank_top3_reliability_consistent(
+            self.dag, rc_res.dag_root_score, r_mat, cond_pred.s_full
+        )
 
         provenance: dict[str, Any] = {
             "git_commit": self.git_commit,
@@ -241,6 +248,7 @@ class ReliabilityPipeline:
             "w_cap": conf_res.method_meta.w_cap,
             "r33_enabled": rule_res.r33_enabled,
             "use_cross_group": self.combiner.use_cross_group,
+            "root_cause_ranking": "v2_reliability_consistent",
             "combiner_post_calibrator": self.combiner.post_calibrator_method,
             "combiner_is_post_calibrated": self.combiner.is_post_calibrated,
             "combiner_has_theoretical_coverage_guarantee": False,
@@ -255,8 +263,8 @@ class ReliabilityPipeline:
             g_hat=cond_pred.g_hat_full_orig,
             sigma_hat=cond_pred.sigma_hat_full_orig,
             conformal_intervals_95=conf_res.conformal_intervals_95,
-            root_cause_top3_features=rc_res.top3_features,
-            root_cause_top3_groups=rc_res.top3_groups,
+            root_cause_top3_features=top3_features,
+            root_cause_top3_groups=top3_groups,
             non_verifiable_features=self.cfg.non_verifiable_10,
             provenance=provenance,
         )

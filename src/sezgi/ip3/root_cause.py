@@ -176,6 +176,54 @@ class RootCauseAttributor:
         )
 
 
+def rank_top3_reliability_consistent(
+    dag: FeatureDependencyDAG,
+    dag_root_score: np.ndarray,
+    r_matrix: np.ndarray,
+    s_full: np.ndarray,
+    *,
+    dag_weight: float = 1.5,
+    residual_weight: float = 0.35,
+    s_cap: float = 1e4,
+) -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]]]:
+    """V2 reliability-consistent Top-3 ranking fusing DAG root score, (1 - r_j), and normalized log1p(s_full).
+
+    Breaks symmetric-clique ties (e.g., E5 length_stats) in favor of the node with lowest reliability
+    and largest standardized conditional residual without degrading ancestor priority on E1/E3/E4.
+    """
+    dag_s = np.asarray(dag_root_score, dtype=np.float32)
+    r_m = np.asarray(r_matrix, dtype=np.float32)
+    s_m = np.asarray(s_full, dtype=np.float32)
+    n_rows, n_feat = dag_s.shape
+    if n_feat != len(dag.nodes) or r_m.shape != dag_s.shape or s_m.shape != dag_s.shape:
+        raise ValueError("dag_root_score, r_matrix, and s_full must have identical (N, 66) shape.")
+    if n_rows == 0:
+        return [], []
+
+    s_fin = np.where(np.isfinite(s_m), np.clip(s_m, 0.0, s_cap), s_cap).astype(np.float32)
+    s_norm = (np.log1p(s_fin) / float(np.log1p(s_cap))).astype(np.float32)
+    composite = (dag_weight * dag_s + (1.0 - r_m) + residual_weight * s_norm).astype(np.float32)
+
+    top3_feat_idx = np.argsort(-composite, axis=1, kind="stable")[:, :3]
+    nodes = dag.nodes
+    top3_features: list[tuple[str, str, str]] = [
+        (nodes[i0], nodes[i1], nodes[i2]) for i0, i1, i2 in top3_feat_idx
+    ]
+
+    n_groups = len(dag.group_names_7)
+    group_scores = np.zeros((n_rows, n_groups), dtype=np.float32)
+    for g_idx in range(n_groups):
+        cols = np.where(dag.group_indicator[g_idx])[0]
+        group_scores[:, g_idx] = composite[:, cols].max(axis=1)
+
+    top3_grp_idx = np.argsort(-group_scores, axis=1, kind="stable")[:, :3]
+    groups = dag.group_names_7
+    top3_groups: list[tuple[str, str, str]] = [
+        (groups[g0], groups[g1], groups[g2]) for g0, g1, g2 in top3_grp_idx
+    ]
+    return top3_features, top3_groups
+
+
 def compute_hit_rate_at_k(
     pred_top_k: Sequence[Sequence[str]],
     true_sets: Sequence[Iterable[str]],

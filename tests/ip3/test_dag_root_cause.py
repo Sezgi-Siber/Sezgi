@@ -222,3 +222,33 @@ def test_greedy_set_cover_recovers_two_simultaneous_cross_group_roots_and_handle
     assert empty_res.top3_features == []
     assert empty_res.top3_groups == []
 
+
+def test_rank_top3_reliability_consistent_breaks_symmetric_clique_tie(
+    dag: FeatureDependencyDAG, ip3_cfg: IP3Config
+) -> None:
+    from sezgi.ip3.root_cause import rank_top3_reliability_consistent
+
+    dag_s = np.zeros((1, 66), dtype=np.float32)
+    r_mat = np.ones((1, 66), dtype=np.float32)
+    s_full = np.zeros((1, 66), dtype=np.float32)
+
+    idx_hub = ip3_cfg.verifiable_66.index("fwd_pkt_len_mean")
+    idx_corrupt = ip3_cfg.verifiable_66.index("fwd_pkt_len_max")
+    # Hub has slightly higher DAG root score, but fwd_pkt_len_max has low reliability and huge residual
+    dag_s[0, idx_hub] = 0.50
+    dag_s[0, idx_corrupt] = 0.45
+    r_mat[0, idx_hub] = 0.85
+    r_mat[0, idx_corrupt] = 0.02
+    s_full[0, idx_hub] = 1.5
+    s_full[0, idx_corrupt] = 500.0
+
+    top3_f, top3_g = rank_top3_reliability_consistent(dag, dag_s, r_mat, s_full)
+    assert top3_f[0][0] == "fwd_pkt_len_max"
+    assert top3_g[0][0] == "length_stats"
+    assert rank_top3_reliability_consistent(
+        dag,
+        np.zeros((0, 66), dtype=np.float32),
+        np.zeros((0, 66), dtype=np.float32),
+        np.zeros((0, 66), dtype=np.float32),
+    ) == ([], [])
+
