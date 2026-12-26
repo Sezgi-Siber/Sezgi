@@ -1,0 +1,4 @@
+method,val_calib_brier,val_calib_logloss,delta_brier_vs_identity,delta_logloss_vs_identity,passes_transfer_check,val_calib_shared_with_conformal_pool,has_theoretical_coverage_guarantee
+identity,0.14134753478672774,0.4819193480043965,0.0,0.0,True,True,False
+platt,0.004093786628706597,0.01988510770579398,-0.13725374815802113,-0.4620342402986025,True,True,False
+temperature,0.11250951815606945,0.4365580307634946,-0.028838016630658284,-0.04536131724090192,True,True,False
